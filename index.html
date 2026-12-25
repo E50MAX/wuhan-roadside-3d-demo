@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>武汉街景路侧设施三维台账</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f172a'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%2338bdf8' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%23ff4842'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f172a'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%2338bdf8' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%23ef4444'/%3E%3C/svg%3E">
 <style>
   :root {
     --bg: #0b1120;
@@ -13,9 +13,6 @@
     --border: #334155;
     --text: #f1f5f9;
     --muted: #94a3b8;
-    --overhead: #ff4842;
-    --light: #ffd60a;
-    --curb: #38bdf8;
     --seg0: #60a5fa;
     --seg1: #2dd4bf;
     --seg2: #fbbf24;
@@ -27,10 +24,10 @@
     user-select: none;
   }
 
-  /* Clean Single-Row Top Bar */
+  /* Single-Row Top Bar */
   .topbar {
-    height: 52px; padding: 0 14px; background: #0f172a; border-bottom: 1px solid var(--border);
-    display: flex; align-items: center; gap: 10px; overflow-x: auto; white-space: nowrap;
+    height: 54px; padding: 0 14px; background: #0f172a; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 9px; overflow-x: auto; white-space: nowrap;
     scrollbar-width: none;
   }
   .topbar::-webkit-scrollbar { display: none; }
@@ -40,21 +37,22 @@
     display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0;
   }
   .count-pill {
-    font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 999px;
     background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.42); color: #7dd3fc;
   }
-  .divider { width: 1px; height: 20px; background: var(--border); flex-shrink: 0; }
+  .divider { width: 1px; height: 22px; background: var(--border); flex-shrink: 0; }
 
   .chip-group { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
   .chip {
-    display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 9px;
+    display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 9px;
     border-radius: 999px; font-size: 12px; cursor: pointer; border: 1px solid #334155;
     background: #1e293b; color: #cbd5e1; transition: all 0.14s;
   }
-  .chip:hover { background: #29384e; color: #fff; }
+  .chip:hover { background: #29384e; color: #fff; border-color: #64748b; }
   .chip.active { background: #2563eb; border-color: #60a5fa; color: #fff; font-weight: 600; }
   .chip.toggle-on { background: #0f766e; border-color: #2dd4bf; color: #fff; font-weight: 600; }
-  .chip .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+  .chip-ico { width: 17px; height: 17px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .chip-ico svg { width: 17px; height: 17px; display: block; }
 
   .search-box {
     display: flex; align-items: center; background: #1e293b; border: 1px solid #475569;
@@ -78,19 +76,39 @@
   .btn-roam:hover { filter: brightness(1.12); }
 
   /* Main Split Layout */
-  .main { display: flex; height: calc(100% - 52px); width: 100%; min-height: 0; }
+  .main { display: flex; height: calc(100% - 54px); width: 100%; min-height: 0; }
   .map-pane { position: relative; flex: 1 1 60%; height: 100%; background: #090e1a; overflow: hidden; }
   #bevCanvas { width: 100%; height: 100%; display: block; cursor: grab; }
   #bevCanvas.dragging { cursor: grabbing; }
   #bevCanvas.pointer { cursor: pointer; }
 
+  /* Rich Category-Icon Bottom Legend */
   .map-hud-bottom {
-    position: absolute; left: 14px; bottom: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 11px;
-    background: rgba(15, 23, 42, 0.88); border: 1px solid rgba(100, 116, 139, 0.45);
-    border-radius: 10px; padding: 7px 13px; font-size: 12px; color: #e2e8f0; backdrop-filter: blur(6px);
-    pointer-events: none;
+    position: absolute; left: 14px; right: 14px; bottom: 14px;
+    display: flex; flex-direction: column; gap: 6px;
+    width: fit-content; max-width: calc(100% - 28px);
+    background: rgba(15, 23, 42, 0.90); border: 1px solid rgba(100, 116, 139, 0.50);
+    border-radius: 11px; padding: 8px 13px; font-size: 12px; color: #e2e8f0;
+    backdrop-filter: blur(8px); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    pointer-events: auto;
   }
-  .leg-item { display: inline-flex; align-items: center; gap: 5px; }
+  .legend-row {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 13px;
+  }
+  .legend-row.traj-row {
+    padding-top: 5px; border-top: 1px solid rgba(71, 85, 105, 0.45);
+    font-size: 11.5px; color: #cbd5e1; gap: 12px;
+  }
+  .leg-item {
+    display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
+    padding: 2px 5px; border-radius: 6px; transition: background 0.12s;
+  }
+  .leg-item:hover { background: rgba(59, 130, 246, 0.22); color: #fff; }
+  .leg-item.active-leg { background: rgba(37, 99, 235, 0.35); outline: 1px solid rgba(96, 165, 250, 0.7); color: #fff; font-weight: 600; }
+  .leg-ico { width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .leg-ico svg { width: 22px; height: 22px; display: block; }
+  .traj-item { display: inline-flex; align-items: center; gap: 6px; pointer-events: none; }
+  .traj-line { display: inline-block; width: 16px; height: 3px; border-radius: 2px; }
 
   .map-tools {
     position: absolute; right: 14px; top: 14px; display: flex; flex-direction: column; gap: 6px; z-index: 10;
@@ -108,6 +126,9 @@
     padding: 6px 10px; font-size: 12px; color: #f8fafc; white-space: nowrap;
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); line-height: 1.45;
   }
+  .hover-row { display: inline-flex; align-items: center; gap: 6px; }
+  .hover-ico { width: 18px; height: 18px; display: inline-flex; }
+  .hover-ico svg { width: 18px; height: 18px; }
 
   /* Right Inspector Pane */
   .inspector {
@@ -120,6 +141,8 @@
   }
   .insp-title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .asset-title { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 700; flex-wrap: wrap; }
+  .insp-ico { width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; }
+  .insp-ico svg { width: 26px; height: 26px; }
   .id-badge {
     font-size: 13.5px; font-weight: 700; padding: 2px 8px; border-radius: 6px;
     background: #1e293b; border: 1.5px solid #60a5fa; color: #fff;
@@ -136,10 +159,6 @@
   .meta-tag {
     background: #1e293b; border: 1px solid #334155; border-radius: 6px;
     padding: 3px 8px; color: #cbd5e1;
-  }
-  .meta-tag.cross {
-    background: rgba(250, 204, 21, 0.14); border-color: rgba(250, 204, 21, 0.55);
-    color: #fde047; font-weight: 600;
   }
   .insp-hint {
     padding: 8px 16px; font-size: 12px; color: var(--muted); border-bottom: 1px solid #1e293b;
@@ -225,7 +244,6 @@
   <div class="chip-group" id="classChips"></div>
   <div class="divider"></div>
   <div class="chip-group">
-    <div class="chip" id="btnCrossOnly" title="仅显示至少跨越 2 趟轨迹融合的设施">仅跨趟</div>
     <div class="chip toggle-on" id="btnShowTraj">轨迹</div>
   </div>
   <div class="search-box">
@@ -245,14 +263,13 @@
       <button class="map-btn" id="btnFit" title="全景适应">⌖</button>
     </div>
 
-    <div class="map-hud-bottom">
-      <span class="leg-item"><span style="color:var(--overhead);font-size:13px;">▲</span> 高空牌灯</span>
-      <span class="leg-item"><span style="color:var(--light);font-size:14px;">★</span> 路灯</span>
-      <span class="leg-item"><span style="color:var(--curb);font-size:13px;">●</span> 路缘设施</span>
-      <span style="color:#475569">|</span>
-      <span class="leg-item"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#60a5fa"></span> 九峰一路·去程</span>
-      <span class="leg-item"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#2dd4bf"></span> 九峰一路·返程</span>
-      <span class="leg-item"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#fbbf24"></span> 高科园路</span>
+    <div class="map-hud-bottom" id="mapLegend">
+      <div class="legend-row" id="legendIconsRow"></div>
+      <div class="legend-row traj-row">
+        <span class="traj-item"><span class="traj-line" style="background:#60a5fa"></span>九峰一路·去程</span>
+        <span class="traj-item"><span class="traj-line" style="background:#2dd4bf"></span>九峰一路·返程</span>
+        <span class="traj-item"><span class="traj-line" style="background:#fbbf24"></span>高科园路</span>
+      </div>
     </div>
     <div class="hover-tip" id="hoverTip"></div>
   </div>
@@ -261,6 +278,7 @@
     <div class="insp-head">
       <div class="insp-title-row">
         <div class="asset-title">
+          <span class="insp-ico" id="inspIcon"></span>
           <span class="id-badge" id="inspId">#—</span>
           <span id="inspClass">点击左侧地图任意设施</span>
         </div>
@@ -325,24 +343,173 @@
     for (const o of a.obs) OBS_BY_FRAME.get(o.f).push({ asset: a, obs: o });
   }
 
-  const GROUP_COL = { overhead: "#ff4842", light: "#ffd60a", curb: "#38bdf8" };
   const SEG_COL = { 0: "#60a5fa", 1: "#2dd4bf", 2: "#fbbf24" };
   const SEG_SHORT = { 0: "去程", 1: "返程", 2: "高科园路" };
+
+  // ==================== PER-CATEGORY DISTINCT COLORS & VECTOR PICTOGRAM ICONS ====================
+  const CLASS_SPEC = {
+    "Traffic Sign": {
+      label: "标志", color: "#ef4444",
+      // Classic roadside circular traffic sign on pole (vivid red ring + crisp white face + bold red prohibition slash)
+      glyph: `
+        <rect x="29.5" y="40" width="5" height="14.5" rx="1.8" fill="#cbd5e1"/>
+        <rect x="23" y="53" width="18" height="3.6" rx="1.8" fill="#94a3b8"/>
+        <circle cx="32" cy="24.5" r="15.5" fill="#ffffff" stroke="#ef4444" stroke-width="5.4"/>
+        <line x1="22.5" y1="15" x2="41.5" y2="34" stroke="#ef4444" stroke-width="5.0" stroke-linecap="round"/>
+      `,
+    },
+    "Signal Light": {
+      label: "信号灯", color: "#f97316",
+      // Classic 3-lamp vertical traffic signal box (red / yellow / green) on pole
+      glyph: `
+        <rect x="30.2" y="47" width="3.6" height="9" rx="1.5" fill="#cbd5e1"/>
+        <rect x="21" y="9" width="22" height="40" rx="5.5" fill="#1e293b" stroke="#f8fafc" stroke-width="2.4"/>
+        <circle cx="32" cy="18.2" r="4.6" fill="#ff3b30"/>
+        <circle cx="32" cy="29.0" r="4.6" fill="#facc15"/>
+        <circle cx="32" cy="39.8" r="4.6" fill="#22c55e"/>
+      `,
+    },
+    "Surveillance Camera": {
+      label: "监控", color: "#a855f7",
+      // Pole-mounted CCTV camera silhouette with bracket & cyan glass lens
+      glyph: `
+        <rect x="11" y="16" width="4.2" height="34" rx="2" fill="#cbd5e1"/>
+        <path d="M15 36 L25 36 L29 31" fill="none" stroke="#cbd5e1" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <g transform="rotate(14 34 25)">
+          <rect x="19" y="16.5" width="27" height="14.5" rx="3.2" fill="#f8fafc" stroke="#a855f7" stroke-width="2"/>
+          <path d="M46 18.5 L53 16 L53 29.5 L46 29.5 Z" fill="#c084fc"/>
+          <circle cx="49.5" cy="23.5" r="2.5" fill="#0f172a"/>
+          <circle cx="26" cy="23.5" r="2.1" fill="#a855f7"/>
+        </g>
+      `,
+    },
+    "Street Light": {
+      label: "路灯", color: "#facc15",
+      // Classic curved gooseneck street lamp pole with glowing warm lamp & light beams
+      glyph: `
+        <path d="M22 54 L22 20 Q22 11 33 11 L43 11" fill="none" stroke="#f8fafc" stroke-width="4.2" stroke-linecap="round"/>
+        <rect x="16" y="52.5" width="12" height="3.5" rx="1.7" fill="#cbd5e1"/>
+        <rect x="37" y="9" width="14" height="5.5" rx="2.6" fill="#facc15"/>
+        <ellipse cx="44" cy="16" rx="5.5" ry="2.6" fill="#fef08a"/>
+        <line x1="44" y1="21.5" x2="44" y2="30" stroke="#fde047" stroke-width="2.6" stroke-linecap="round"/>
+        <line x1="36.5" y1="20.5" x2="32.5" y2="27.5" stroke="#fde047" stroke-width="2.4" stroke-linecap="round"/>
+        <line x1="51.5" y1="20.5" x2="55.5" y2="27.5" stroke="#fde047" stroke-width="2.4" stroke-linecap="round"/>
+      `,
+    },
+    "Cylindrical Bollard": {
+      label: "路桩", color: "#38bdf8",
+      // Classic roadside cylindrical bollard post with 2 high-contrast reflective bands & base plate
+      glyph: `
+        <rect x="16" y="50" width="32" height="5.2" rx="2.5" fill="#94a3b8"/>
+        <path d="M23 50 L23 18 A9 9 0 0 1 41 18 L41 50 Z" fill="#38bdf8" stroke="#f8fafc" stroke-width="2.2"/>
+        <rect x="24" y="21" width="16" height="5.4" fill="#ffffff"/>
+        <rect x="24" y="31.5" width="16" height="5.4" fill="#ffffff"/>
+      `,
+    },
+    "Spherical Bollard": {
+      label: "防撞墩", color: "#2dd4bf",
+      // Round stone barrier sphere on pedestal base with 3D sheen
+      glyph: `
+        <path d="M16 53 L21 44 L43 44 L48 53 Z" fill="#94a3b8"/>
+        <circle cx="32" cy="30" r="16.5" fill="#2dd4bf" stroke="#f8fafc" stroke-width="2.3"/>
+        <ellipse cx="26.5" cy="23.5" rx="5.5" ry="3.6" transform="rotate(-28 26.5 23.5)" fill="rgba(255,255,255,0.58)"/>
+      `,
+    },
+    "Trash Bin": {
+      label: "垃圾桶", color: "#34d399",
+      // Classic lidded street waste bin with vertical ribs
+      glyph: `
+        <rect x="25" y="10.5" width="14" height="4.5" rx="2" fill="none" stroke="#f8fafc" stroke-width="2.6"/>
+        <rect x="15" y="15" width="34" height="5.2" rx="2.5" fill="#34d399" stroke="#f8fafc" stroke-width="1.8"/>
+        <path d="M18.5 21 L45.5 21 L42.5 52.5 Q42.2 55 39.5 55 L24.5 55 Q21.8 55 21.5 52.5 Z" fill="#10b981" stroke="#f8fafc" stroke-width="2"/>
+        <line x1="26.5" y1="27" x2="27.5" y2="49" stroke="#ecfdf5" stroke-width="2.6" stroke-linecap="round"/>
+        <line x1="32" y1="27" x2="32" y2="49" stroke="#ecfdf5" stroke-width="2.6" stroke-linecap="round"/>
+        <line x1="37.5" y1="27" x2="36.5" y2="49" stroke="#ecfdf5" stroke-width="2.6" stroke-linecap="round"/>
+      `,
+    },
+    "Fire Hydrant": {
+      label: "消防栓", color: "#f43f5e",
+      // Classic street fire hydrant with dome cap, side hose nozzles & flanged base
+      glyph: `
+        <rect x="29.5" y="9" width="5" height="5" rx="1.5" fill="#fecdd3"/>
+        <path d="M21 22 A11 10 0 0 1 43 22 Z" fill="#f43f5e" stroke="#f8fafc" stroke-width="2"/>
+        <rect x="17" y="21" width="30" height="4.2" rx="2" fill="#fecdd3"/>
+        <rect x="22" y="25" width="20" height="25" rx="2" fill="#f43f5e" stroke="#f8fafc" stroke-width="2"/>
+        <rect x="14" y="29.5" width="8" height="7" rx="2" fill="#fda4af" stroke="#f8fafc" stroke-width="1.6"/>
+        <rect x="42" y="29.5" width="8" height="7" rx="2" fill="#fda4af" stroke="#f8fafc" stroke-width="1.6"/>
+        <circle cx="32" cy="35" r="3.6" fill="#fff1f2"/>
+        <rect x="16" y="49.5" width="32" height="5.5" rx="2.5" fill="#fecdd3"/>
+      `,
+    },
+    "Traffic Cone": {
+      label: "锥桶", color: "#fb923c",
+      glyph: `
+        <rect x="13" y="49" width="38" height="6" rx="2.5" fill="#ea580c" stroke="#fff" stroke-width="1.8"/>
+        <polygon points="32,10 45,49 19,49" fill="#fb923c" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+        <polygon points="27.2,24 36.8,24 39.2,31.5 24.8,31.5" fill="#ffffff"/>
+        <polygon points="23.0,37 41.0,37 43.2,44 20.8,44" fill="#ffffff"/>
+      `,
+    },
+    "Manhole": {
+      label: "井盖", color: "#94a3b8",
+      glyph: `
+        <circle cx="32" cy="32" r="20" fill="#64748b" stroke="#e2e8f0" stroke-width="3"/>
+        <circle cx="32" cy="32" r="13" fill="none" stroke="#cbd5e1" stroke-width="2"/>
+        <line x1="16" y1="32" x2="48" y2="32" stroke="#cbd5e1" stroke-width="2.2"/>
+        <line x1="32" y1="16" x2="32" y2="48" stroke="#cbd5e1" stroke-width="2.2"/>
+      `,
+    },
+  };
+
+  function getClassColor(cls) {
+    return (CLASS_SPEC[cls] && CLASS_SPEC[cls].color) || "#38bdf8";
+  }
+
+  function buildBadgeSvg(cls, highlighted = false) {
+    const spec = CLASS_SPEC[cls] || CLASS_SPEC["Cylindrical Bollard"];
+    const ring = highlighted ? "#ffffff" : spec.color;
+    const sw = highlighted ? 5.0 : 4.2;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <circle cx="32" cy="32" r="29" fill="#0f172a" fill-opacity="0.93" stroke="${ring}" stroke-width="${sw}"/>
+      <g transform="translate(8.5, 8.5) scale(0.735)">${spec.glyph}</g>
+    </svg>`;
+  }
+
+  // Pre-rasterize HiDPI marker images for 60fps canvas rendering
+  const ICON_IMG = new Map();
+  const ICON_IMG_HI = new Map();
+  let iconsPending = 0;
+
+  function preloadCategoryIcons(onReady) {
+    const keys = Object.keys(CLASS_SPEC);
+    iconsPending = keys.length * 2;
+    for (const cls of keys) {
+      for (const [hi, map] of [[false, ICON_IMG], [true, ICON_IMG_HI]]) {
+        const img = new Image();
+        img.onload = () => {
+          iconsPending--;
+          if (iconsPending <= 0 && onReady) onReady();
+        };
+        img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(buildBadgeSvg(cls, hi));
+        map.set(cls, img);
+      }
+    }
+  }
+
   const CLASS_ORDER = [
-    ["ALL", "全部", null],
-    ["Traffic Sign", "标志", "#ff4842"],
-    ["Signal Light", "信号灯", "#ff4842"],
-    ["Surveillance Camera", "监控", "#ff4842"],
-    ["Street Light", "路灯", "#ffd60a"],
-    ["Cylindrical Bollard", "防撞柱", "#38bdf8"],
-    ["Spherical Bollard", "防撞墩", "#38bdf8"],
-    ["Trash Bin", "垃圾桶", "#38bdf8"],
-    ["Fire Hydrant", "消防栓", "#38bdf8"],
+    ["ALL", "全部"],
+    ["Traffic Sign", "标志"],
+    ["Signal Light", "信号灯"],
+    ["Surveillance Camera", "监控"],
+    ["Street Light", "路灯"],
+    ["Cylindrical Bollard", "路桩"],
+    ["Spherical Bollard", "防撞墩"],
+    ["Trash Bin", "垃圾桶"],
+    ["Fire Hydrant", "消防栓"],
   ];
 
   const state = {
     classFilter: "ALL",
-    crossOnly: false,
     showTraj: true,
     selectedId: null,
     hoveredId: null,
@@ -382,27 +549,43 @@
   const ASSET_PX = new Map(ASSETS.map(a => [a.id, worldToMapPx(a.x, a.y)]));
   const FRAME_PX = new Map(FRAMES.map(f => [f.f, worldToMapPx(f.x, f.y)]));
 
-  // ==================== FILTER CHIPS ====================
+  // ==================== FILTER CHIPS & ICON LEGEND ====================
   const chipsEl = document.getElementById("classChips");
-  const btnCross = document.getElementById("btnCrossOnly");
+  const legendIconsEl = document.getElementById("legendIconsRow");
   const btnTraj = document.getElementById("btnShowTraj");
 
-  function renderClassChips() {
+  function renderClassChipsAndLegend() {
     const counts = {};
     for (const a of ASSETS) counts[a.c] = (counts[a.c] || 0) + 1;
+
     chipsEl.innerHTML = "";
-    for (const [key, label, dotCol] of CLASS_ORDER) {
+    legendIconsEl.innerHTML = "";
+
+    for (const [key, label] of CLASS_ORDER) {
+      const cnt = key === "ALL" ? ASSETS.length : (counts[key] || 0);
+      if (key !== "ALL" && cnt === 0) continue;
+
       const el = document.createElement("div");
       el.className = "chip" + (state.classFilter === key ? " active" : "");
-      const cnt = key === "ALL" ? ASSETS.length : (counts[key] || 0);
-      el.innerHTML = (dotCol ? `<span class="dot" style="background:${dotCol}"></span>` : "") +
-        `${label} <span style="opacity:.72">${cnt}</span>`;
+      const icoHtml = key === "ALL" ? "" : `<span class="chip-ico">${buildBadgeSvg(key, false)}</span>`;
+      el.innerHTML = `${icoHtml}${label} <span style="opacity:.72">${cnt}</span>`;
       el.onclick = () => { state.classFilter = key; applyFilter(); };
       chipsEl.appendChild(el);
+
+      if (key !== "ALL") {
+        const leg = document.createElement("span");
+        leg.className = "leg-item" + (state.classFilter === key ? " active-leg" : "");
+        leg.title = `点击筛选：${label} (${cnt})`;
+        leg.innerHTML = `<span class="leg-ico">${buildBadgeSvg(key, false)}</span><span>${label}</span>`;
+        leg.onclick = () => {
+          state.classFilter = (state.classFilter === key) ? "ALL" : key;
+          applyFilter();
+        };
+        legendIconsEl.appendChild(leg);
+      }
     }
   }
 
-  btnCross.onclick = () => { state.crossOnly = !state.crossOnly; applyFilter(); };
   btnTraj.onclick = () => {
     state.showTraj = !state.showTraj;
     btnTraj.classList.toggle("toggle-on", state.showTraj);
@@ -410,14 +593,9 @@
   };
 
   function applyFilter() {
-    renderClassChips();
-    const nCross = ASSETS.filter(a => a.cross && (state.classFilter === "ALL" || a.c === state.classFilter)).length;
-    btnCross.textContent = `仅跨趟 (${nCross})`;
-    btnCross.classList.toggle("toggle-on", state.crossOnly);
-
+    renderClassChipsAndLegend();
     state.filteredAssets = ASSETS.filter(a => {
       if (state.classFilter !== "ALL" && a.c !== state.classFilter) return false;
-      if (state.crossOnly && !a.cross) return false;
       return true;
     });
     document.getElementById("brandSummary").textContent =
@@ -452,7 +630,7 @@
     drawBev();
   }
 
-  function focusAssetOnMap(asset, minZoom = 1.5) {
+  function focusAssetOnMap(asset, minZoom = 1.65) {
     const [px, py] = ASSET_PX.get(asset.id);
     state.vx = px;
     state.vy = py;
@@ -471,43 +649,32 @@
             (sy - rect.height * 0.5) / state.zoom + state.vy];
   }
 
-  function drawMarker(ctx, sx, sy, g, r, highlight = false) {
-    const col = GROUP_COL[g] || "#38bdf8";
+  function drawIconMarker(ctx, sx, sy, cls, size, highlight = false) {
+    const img = (highlight ? ICON_IMG_HI : ICON_IMG).get(cls);
+    const col = getClassColor(cls);
     ctx.save();
     if (highlight) {
       ctx.beginPath();
-      ctx.arc(sx, sy, r * 2.15, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(255,255,255,0.22)";
+      ctx.arc(sx, sy, size * 0.68, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,255,255,0.24)";
       ctx.fill();
       ctx.lineWidth = 2.4;
       ctx.strokeStyle = "#ffffff";
       ctx.stroke();
     }
-    ctx.fillStyle = col;
-    ctx.strokeStyle = g === "light" ? "#0f172a" : "#ffffff";
-    ctx.lineWidth = highlight ? 1.8 : 1.0;
-
-    if (g === "overhead") {
-      ctx.beginPath();
-      ctx.moveTo(sx, sy - r * 1.25);
-      ctx.lineTo(sx - r * 1.1, sy + r * 0.9);
-      ctx.lineTo(sx + r * 1.1, sy + r * 0.9);
-      ctx.closePath();
-      ctx.fill(); ctx.stroke();
-    } else if (g === "light") {
-      ctx.beginPath();
-      for (let k = 0; k < 10; k++) {
-        const ang = -Math.PI / 2 + k * Math.PI / 5;
-        const rad = k % 2 === 0 ? r * 1.35 : r * 0.55;
-        const x = sx + Math.cos(ang) * rad, y = sy + Math.sin(ang) * rad;
-        if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      }
-      ctx.closePath();
-      ctx.fill(); ctx.stroke();
+    ctx.shadowColor = "rgba(0,0,0,0.62)";
+    ctx.shadowBlur = highlight ? 10 : 4;
+    ctx.shadowOffsetY = 1.2;
+    if (img && img.complete && img.naturalWidth > 0) {
+      ctx.drawImage(img, sx - size * 0.5, sy - size * 0.5, size, size);
     } else {
       ctx.beginPath();
-      ctx.arc(sx, sy, r * 0.95, 0, Math.PI * 2);
-      ctx.fill(); ctx.stroke();
+      ctx.arc(sx, sy, size * 0.44, 0, Math.PI * 2);
+      ctx.fillStyle = "#0f172a";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = col;
+      ctx.stroke();
     }
     ctx.restore();
   }
@@ -542,7 +709,8 @@
       }
     }
 
-    const baseR = Math.max(4.0, Math.min(7.8, 3.3 + state.zoom * 2.5));
+    // Smooth category icon diameter: ~17px when zoomed out, up to ~28px when zoomed in
+    const iconSize = Math.max(16.5, Math.min(28.0, 13.5 + state.zoom * 8.2));
 
     const selAsset = state.selectedId ? ASSET_BY_ID.get(state.selectedId) : null;
     if (selAsset) {
@@ -585,25 +753,26 @@
       if (a.id === state.selectedId) continue;
       const [mx, my] = ASSET_PX.get(a.id);
       const [sx, sy] = mapToScreen(mx, my);
-      if (sx < -20 || sx > W + 20 || sy < -20 || sy > H + 20) continue;
+      if (sx < -28 || sx > W + 28 || sy < -28 || sy > H + 28) continue;
       const isHov = a.id === state.hoveredId;
-      drawMarker(bevCtx, sx, sy, a.g, isHov ? baseR * 1.45 : baseR, isHov);
+      drawIconMarker(bevCtx, sx, sy, a.c, isHov ? iconSize * 1.32 : iconSize, isHov);
     }
 
     if (selAsset) {
       const [mx, my] = ASSET_PX.get(selAsset.id);
       const [sx, sy] = mapToScreen(mx, my);
-      drawMarker(bevCtx, sx, sy, selAsset.g, Math.max(7.5, baseR * 1.55), true);
+      const selSize = Math.max(28, iconSize * 1.38);
+      drawIconMarker(bevCtx, sx, sy, selAsset.c, selSize, true);
       const tag = `${selAsset.cs} #${selAsset.id}`;
       bevCtx.save();
       bevCtx.font = "bold 12px Microsoft YaHei, sans-serif";
       const tw = bevCtx.measureText(tag).width;
-      const bx = sx - tw * 0.5 - 7, by = sy - 33;
-      bevCtx.fillStyle = "rgba(15, 23, 42, 0.94)";
-      bevCtx.strokeStyle = "#ffffff";
-      bevCtx.lineWidth = 1.3;
+      const bx = sx - tw * 0.5 - 8, by = sy - selSize * 0.5 - 27;
+      bevCtx.fillStyle = "rgba(15, 23, 42, 0.95)";
+      bevCtx.strokeStyle = getClassColor(selAsset.c);
+      bevCtx.lineWidth = 1.6;
       bevCtx.beginPath();
-      bevCtx.roundRect(bx, by, tw + 14, 22, 6);
+      bevCtx.roundRect(bx, by, tw + 16, 22, 6);
       bevCtx.fill(); bevCtx.stroke();
       bevCtx.fillStyle = "#ffffff";
       bevCtx.textAlign = "center";
@@ -625,7 +794,8 @@
         }
       }
     }
-    let best = null, bestD = 14;
+    const hitR = Math.max(13, Math.min(18, 9 + state.zoom * 4));
+    let best = null, bestD = hitR;
     for (const a of state.filteredAssets) {
       const [mx, my] = ASSET_PX.get(a.id);
       const [ax, ay] = mapToScreen(mx, my);
@@ -673,8 +843,8 @@
       state.hoveredObsFrame = null;
       const a = hit.asset;
       hoverTip.innerHTML =
-        `<b>${a.cn} #${a.id}</b> · ${a.nv} 帧观测 · 距相机 ${a.md}–${a.xd} m` +
-        `${a.cross ? " · <span style='color:#fde047'>跨趟融合</span>" : ""}`;
+        `<span class="hover-row"><span class="hover-ico">${buildBadgeSvg(a.c, false)}</span>` +
+        `<b>${a.cn} #${a.id}</b> · ${a.nv} 帧观测 · 距相机 ${a.md}–${a.xd} m</span>`;
       hoverTip.style.left = Math.min(rect.width - 290, sx + 14) + "px";
       hoverTip.style.top = Math.max(10, sy - 38) + "px";
       hoverTip.style.display = "block";
@@ -724,7 +894,8 @@
     let [nx1, ny1, nx2, ny2] = obs.b;
     const wrapped = nx2 < nx1;
     let x1 = nx1 * W, y1 = ny1 * H, x2 = (wrapped ? nx2 + 1 : nx2) * W, y2 = ny2 * H;
-    const bw = Math.max(8, x2 - x1), bh = Math.max(8, y2 - y1);
+    const rawW = Math.max(0.5, x2 - x1), rawH = Math.max(0.5, y2 - y1);
+    const bw = Math.max(8, rawW), bh = Math.max(8, rawH);
     const cx = (x1 + x2) * 0.5, cy = (y1 + y2) * 0.5;
 
     let cropW = Math.max(170, bw * 2.8, bh * 2.5 * (cw / ch));
@@ -748,8 +919,8 @@
 
     const rx1 = ((x1 - sx) / cropW) * cw;
     const ry1 = ((y1 - sy) / cropH) * ch;
-    const rbw = (bw / cropW) * cw;
-    const rbh = (bh / cropH) * ch;
+    const rbw = (rawW / cropW) * cw;
+    const rbh = (rawH / cropH) * ch;
     ctx.fillStyle = col + "26";
     ctx.fillRect(rx1, ry1, rbw, rbh);
     ctx.strokeStyle = col;
@@ -765,16 +936,17 @@
     state.hoveredObsFrame = null;
     if (recenter) focusAssetOnMap(asset);
 
-    const col = GROUP_COL[asset.g] || "#38bdf8";
+    const col = getClassColor(asset.c);
+    document.getElementById("inspIcon").innerHTML = buildBadgeSvg(asset.c, false);
     const badge = document.getElementById("inspId");
     badge.textContent = `#${asset.id}`;
     badge.style.borderColor = col;
     document.getElementById("inspClass").textContent = asset.cn;
 
-    const segLabels = asset.segs.map(s => SEG_SHORT[s]).join(" + ");
+    const segLabels = asset.segs.map(s => SEG_SHORT[s]).join(" / ");
     document.getElementById("inspMeta").innerHTML = `
       <span class="meta-tag"><b>${asset.nv}</b> 帧多视角观测</span>
-      <span class="meta-tag ${asset.cross ? "cross" : ""}">${asset.cross ? "★ 跨趟融合：" : "单趟："}${segLabels}</span>
+      <span class="meta-tag">路段：${segLabels}</span>
       <span class="meta-tag">观测距离 <b>${asset.md}–${asset.xd} m</b></span>
       <span class="meta-tag">坐标 (${asset.x.toFixed(1)}, ${asset.y.toFixed(1)}, ${asset.z.toFixed(1)}) m</span>
     `;
@@ -856,7 +1028,6 @@
     }
     const target = ASSET_BY_ID.get(num);
     if (state.classFilter !== "ALL" && state.classFilter !== target.c) state.classFilter = "ALL";
-    if (state.crossOnly && !target.cross) state.crossOnly = false;
     applyFilter();
     selectAsset(num, true);
     focusAssetOnMap(target, 1.9);
@@ -1022,7 +1193,7 @@
 
     for (const { asset, obs } of ordered) {
       const isSel = asset.id === selId;
-      const col = GROUP_COL[asset.g] || "#38bdf8";
+      const col = getClassColor(asset.c);
       let [x1, y1, x2, y2] = obs.b;
       const parts = x2 < x1 ? [[x1, y1, 1.0, y2], [0.0, y1, x2, y2]] : [[x1, y1, x2, y2]];
       for (const [px1, py1, px2, py2] of parts) {
@@ -1034,8 +1205,8 @@
         panoCtx.fillStyle = isSel ? col + "30" : col + "14";
         panoCtx.fillRect(sx, sy, sw, sh);
         panoCtx.strokeStyle = isSel ? "#ffffff" : col;
-        panoCtx.lineWidth = isSel ? 3.0 : 1.5;
-        panoCtx.globalAlpha = isSel ? 1.0 : 0.82;
+        panoCtx.lineWidth = isSel ? 3.0 : 1.6;
+        panoCtx.globalAlpha = isSel ? 1.0 : 0.85;
         panoCtx.strokeRect(sx, sy, sw, sh);
         if (isSel) {
           panoCtx.strokeStyle = col;
@@ -1052,7 +1223,7 @@
       const tw = panoCtx.measureText(tag).width;
       const ph = isSel ? 21 : 17;
       const py = Math.max(4, ty - ph - 3);
-      panoCtx.fillStyle = isSel ? "rgba(15, 23, 42, 0.95)" : "rgba(15, 23, 42, 0.72)";
+      panoCtx.fillStyle = isSel ? "rgba(15, 23, 42, 0.95)" : "rgba(15, 23, 42, 0.76)";
       panoCtx.strokeStyle = isSel ? "#facc15" : col;
       panoCtx.lineWidth = isSel ? 1.8 : 1.0;
       panoCtx.beginPath();
@@ -1135,16 +1306,27 @@
   window.addEventListener("resize", () => { resizeBev(); resizePano(); });
 
   // ==================== BOOTSTRAP ====================
+  preloadCategoryIcons(() => { if (satLoaded) drawBev(); });
   satImg.onload = () => {
     satLoaded = true;
     resizeBev();
     fitMap();
     applyFilter();
+    const params = new URLSearchParams(window.location.search);
+    const reqId = parseInt(params.get("id") || "", 10);
+    const reqZoom = parseFloat(params.get("zoom") || "");
     const init =
-      ASSETS.find(a => a.cross && a.c === "Traffic Sign" && a.nv >= 8 && a.nv <= 16 && a.md <= 12 && a.xd <= 45) ||
-      ASSETS.find(a => a.cross && a.nv >= 8 && a.nv <= 16 && a.md <= 12) ||
+      (Number.isFinite(reqId) && ASSET_BY_ID.get(reqId)) ||
+      ASSETS.find(a => a.c === "Traffic Sign" && a.nv >= 8 && a.nv <= 16 && a.md <= 12 && a.xd <= 45) ||
+      ASSETS.find(a => a.nv >= 8 && a.nv <= 16 && a.md <= 12) ||
       ASSETS[0];
-    if (init) selectAsset(init.id, false);
+    if (init) {
+      selectAsset(init.id, Number.isFinite(reqZoom) && reqZoom > 0);
+      if (Number.isFinite(reqZoom) && reqZoom > 0) {
+        state.zoom = Math.max(0.18, Math.min(6.5, reqZoom));
+        drawBev();
+      }
+    }
   };
   satImg.src = MAP.img;
 })();
