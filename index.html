@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>武汉街景路侧设施三维台账</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f172a'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%2338bdf8' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%23ff4842'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: #111827;
+    --card: #1e293b;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --overhead: #ff4842;
+    --light: #ffd60a;
+    --curb: #38bdf8;
+    --seg0: #60a5fa;
+    --seg1: #2dd4bf;
+    --seg2: #fbbf24;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%; overflow: hidden; background: var(--bg); color: var(--text);
+    font-family: "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    user-select: none;
+  }
+
+  /* Clean Single-Row Top Bar */
+  .topbar {
+    height: 52px; padding: 0 14px; background: #0f172a; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px; overflow-x: auto; white-space: nowrap;
+    scrollbar-width: none;
+  }
+  .topbar::-webkit-scrollbar { display: none; }
+
+  .brand {
+    font-size: 14.5px; font-weight: 700; letter-spacing: 0.2px; color: #f8fafc;
+    display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0;
+  }
+  .count-pill {
+    font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+    background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.42); color: #7dd3fc;
+  }
+  .divider { width: 1px; height: 20px; background: var(--border); flex-shrink: 0; }
+
+  .chip-group { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 9px;
+    border-radius: 999px; font-size: 12px; cursor: pointer; border: 1px solid #334155;
+    background: #1e293b; color: #cbd5e1; transition: all 0.14s;
+  }
+  .chip:hover { background: #29384e; color: #fff; }
+  .chip.active { background: #2563eb; border-color: #60a5fa; color: #fff; font-weight: 600; }
+  .chip.toggle-on { background: #0f766e; border-color: #2dd4bf; color: #fff; font-weight: 600; }
+  .chip .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+
+  .search-box {
+    display: flex; align-items: center; background: #1e293b; border: 1px solid #475569;
+    border-radius: 7px; padding: 0 6px; height: 30px; flex-shrink: 0; margin-left: auto;
+  }
+  .search-box input {
+    background: transparent; border: none; outline: none; color: #fff; width: 72px; font-size: 12px;
+  }
+  .search-box input::placeholder { color: #64748b; }
+  .search-box button {
+    background: #2563eb; border: none; color: #fff; font-size: 11.5px; padding: 3px 8px;
+    border-radius: 5px; cursor: pointer; font-weight: 600;
+  }
+  .search-box button:hover { background: #3b82f6; }
+
+  .btn-roam {
+    background: linear-gradient(135deg, #2563eb, #0284c7);
+    border: 1px solid #38bdf8; color: #fff; height: 30px; padding: 0 12px;
+    border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer; flex-shrink: 0;
+  }
+  .btn-roam:hover { filter: brightness(1.12); }
+
+  /* Main Split Layout */
+  .main { display: flex; height: calc(100% - 52px); width: 100%; min-height: 0; }
+  .map-pane { position: relative; flex: 1 1 60%; height: 100%; background: #090e1a; overflow: hidden; }
+  #bevCanvas { width: 100%; height: 100%; display: block; cursor: grab; }
+  #bevCanvas.dragging { cursor: grabbing; }
+  #bevCanvas.pointer { cursor: pointer; }
+
+  .map-hud-bottom {
+    position: absolute; left: 14px; bottom: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 11px;
+    background: rgba(15, 23, 42, 0.88); border: 1px solid rgba(100, 116, 139, 0.45);
+    border-radius: 10px; padding: 7px 13px; font-size: 12px; color: #e2e8f0; backdrop-filter: blur(6px);
+    pointer-events: none;
+  }
+  .leg-item { display: inline-flex; align-items: center; gap: 5px; }
+
+  .map-tools {
+    position: absolute; right: 14px; top: 14px; display: flex; flex-direction: column; gap: 6px; z-index: 10;
+  }
+  .map-btn {
+    width: 34px; height: 34px; border-radius: 8px; border: 1px solid #475569;
+    background: rgba(15, 23, 42, 0.9); color: #f8fafc; font-size: 16px; font-weight: 700;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .map-btn:hover { background: #2563eb; border-color: #60a5fa; }
+
+  .hover-tip {
+    position: absolute; pointer-events: none; display: none; z-index: 25;
+    background: rgba(15, 23, 42, 0.96); border: 1px solid #60a5fa; border-radius: 8px;
+    padding: 6px 10px; font-size: 12px; color: #f8fafc; white-space: nowrap;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); line-height: 1.45;
+  }
+
+  /* Right Inspector Pane */
+  .inspector {
+    width: 40%; min-width: 410px; max-width: 620px; height: 100%;
+    background: var(--panel); border-left: 1px solid var(--border);
+    display: flex; flex-direction: column;
+  }
+  .insp-head {
+    padding: 13px 16px 11px; border-bottom: 1px solid var(--border); background: #0f172a;
+  }
+  .insp-title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .asset-title { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 700; flex-wrap: wrap; }
+  .id-badge {
+    font-size: 13.5px; font-weight: 700; padding: 2px 8px; border-radius: 6px;
+    background: #1e293b; border: 1.5px solid #60a5fa; color: #fff;
+  }
+  .nav-btns { display: flex; gap: 5px; flex-shrink: 0; }
+  .small-btn {
+    background: #1e293b; border: 1px solid #475569; color: #e2e8f0; border-radius: 6px;
+    padding: 5px 10px; font-size: 12px; cursor: pointer;
+  }
+  .small-btn:hover { background: #334155; color: #fff; }
+  .insp-meta {
+    margin-top: 9px; display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px;
+  }
+  .meta-tag {
+    background: #1e293b; border: 1px solid #334155; border-radius: 6px;
+    padding: 3px 8px; color: #cbd5e1;
+  }
+  .meta-tag.cross {
+    background: rgba(250, 204, 21, 0.14); border-color: rgba(250, 204, 21, 0.55);
+    color: #fde047; font-weight: 600;
+  }
+  .insp-hint {
+    padding: 8px 16px; font-size: 12px; color: var(--muted); border-bottom: 1px solid #1e293b;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .obs-grid {
+    flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 12px 14px 20px;
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: max-content; gap: 11px; align-content: start;
+  }
+  .obs-grid::-webkit-scrollbar { width: 7px; }
+  .obs-grid::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+
+  .obs-card {
+    background: var(--card); border: 1.5px solid #334155; border-radius: 10px;
+    overflow: hidden; cursor: pointer; display: flex; flex-direction: column;
+    transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s;
+  }
+  .obs-card:hover {
+    transform: translateY(-2px); border-color: #60a5fa;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+  }
+  .obs-canvas-wrap {
+    width: 100%; height: 152px; background: #0f172a; position: relative; overflow: hidden; flex-shrink: 0;
+  }
+  .obs-canvas-wrap canvas { width: 100%; height: 100%; display: block; object-fit: cover; }
+  .obs-loading {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 11.5px; color: #64748b; background: #0f172a; pointer-events: none;
+  }
+  .obs-foot {
+    padding: 7px 9px; display: flex; align-items: center; justify-content: space-between;
+    font-size: 11.5px; color: #cbd5e1;
+  }
+  .seg-pill { font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 4px; }
+  .seg-0 { background: rgba(96, 165, 250, 0.18); color: #93c5fd; border: 1px solid rgba(96, 165, 250, 0.45); }
+  .seg-1 { background: rgba(45, 212, 191, 0.18); color: #5eead4; border: 1px solid rgba(45, 212, 191, 0.45); }
+  .seg-2 { background: rgba(251, 191, 36, 0.18); color: #fcd34d; border: 1px solid rgba(251, 191, 36, 0.45); }
+
+  /* Fullscreen 360 Lightbox */
+  .lightbox {
+    position: fixed; inset: 0; background: rgba(4, 8, 18, 0.94); z-index: 100;
+    display: none; flex-direction: column;
+  }
+  .lightbox.open { display: flex; }
+  .lb-bar {
+    height: 50px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between;
+    background: #0f172a; border-bottom: 1px solid var(--border); gap: 12px;
+  }
+  .lb-left, .lb-mid, .lb-right { display: flex; align-items: center; gap: 8px; }
+  .lb-title { font-size: 14px; font-weight: 600; color: #f8fafc; }
+  .lb-sub { font-size: 12px; color: #94a3b8; }
+  .lb-stage { position: relative; flex: 1; overflow: hidden; background: #050912; }
+  #panoCanvas { width: 100%; height: 100%; display: block; cursor: grab; }
+  #panoCanvas.dragging { cursor: grabbing; }
+  #panoCanvas.pointer { cursor: pointer; }
+  .lb-scrubber {
+    height: 44px; padding: 0 18px; background: #0f172a; border-top: 1px solid var(--border);
+    display: flex; align-items: center; gap: 12px; font-size: 12px; color: #cbd5e1;
+  }
+  .lb-scrubber input[type=range] { flex: 1; accent-color: #38bdf8; cursor: pointer; }
+  .lb-close {
+    background: #dc2626; border: none; color: #fff; font-weight: 700; padding: 5px 12px;
+    border-radius: 6px; cursor: pointer; font-size: 13px;
+  }
+  .lb-close:hover { background: #ef4444; }
+  .lb-tip {
+    position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.85); border: 1px solid #475569; border-radius: 8px;
+    padding: 5px 13px; font-size: 12px; color: #e2e8f0; pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    武汉街景路侧设施三维台账
+    <span class="count-pill" id="brandSummary">加载中...</span>
+  </div>
+  <div class="divider"></div>
+  <div class="chip-group" id="classChips"></div>
+  <div class="divider"></div>
+  <div class="chip-group">
+    <div class="chip" id="btnCrossOnly" title="仅显示至少跨越 2 趟轨迹融合的设施">仅跨趟</div>
+    <div class="chip toggle-on" id="btnShowTraj">轨迹</div>
+  </div>
+  <div class="search-box">
+    <input id="idSearch" type="text" placeholder="搜索 #ID" />
+    <button id="idSearchBtn">定位</button>
+  </div>
+  <button class="btn-roam" id="btnRoamPano">360° 全景漫游</button>
+</div>
+
+<div class="main">
+  <div class="map-pane" id="mapPane">
+    <canvas id="bevCanvas"></canvas>
+
+    <div class="map-tools">
+      <button class="map-btn" id="btnZoomIn" title="放大">+</button>
+      <button class="map-btn" id="btnZoomOut" title="缩小">−</button>
+      <button class="map-btn" id="btnFit" title="全景适应">⌖</button>
+    </div>
+
+    <div class="map-hud-bottom">
+      <span class="leg-item"><span style="color:var(--overhead);font-size:13px;">▲</span> 高空牌灯</span>
+      <span class="leg-item"><span style="color:var(--light);font-size:14px;">★</span> 路灯</span>
+      <span class="leg-item"><span style="color:var(--curb);font-size:13px;">●</span> 路缘设施</span>
+      <span style="color:#475569">|</span>
+      <span class="leg-item"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#60a5fa"></span> 九峰一路·去程</span>
+      <span class="leg-item"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#2dd4bf"></span> 九峰一路·返程</span>
+      <span class="leg-item"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#fbbf24"></span> 高科园路</span>
+    </div>
+    <div class="hover-tip" id="hoverTip"></div>
+  </div>
+
+  <aside class="inspector">
+    <div class="insp-head">
+      <div class="insp-title-row">
+        <div class="asset-title">
+          <span class="id-badge" id="inspId">#—</span>
+          <span id="inspClass">点击左侧地图任意设施</span>
+        </div>
+        <div class="nav-btns">
+          <button class="small-btn" id="btnPrevAsset">◀ 上一个</button>
+          <button class="small-btn" id="btnNextAsset">下一个 ▶</button>
+          <button class="small-btn" id="btnFocusAsset">定位</button>
+        </div>
+      </div>
+      <div class="insp-meta" id="inspMeta"></div>
+    </div>
+    <div class="insp-hint">
+      <span id="obsCountText">多视角观测切片</span>
+      <span>悬停高亮机位 · 点击查看 360° 全景</span>
+    </div>
+    <div class="obs-grid" id="obsGrid"></div>
+  </aside>
+</div>
+
+<!-- 360° Panorama Lightbox -->
+<div class="lightbox" id="lightbox">
+  <div class="lb-bar">
+    <div class="lb-left">
+      <span class="lb-title" id="lbTitle">360° 全景观测</span>
+      <span class="lb-sub" id="lbSub"></span>
+    </div>
+    <div class="lb-mid">
+      <button class="small-btn" id="lbPrev">◀ 上一帧</button>
+      <button class="small-btn" id="lbPlay">▶ 自动播放</button>
+      <button class="small-btn" id="lbNext">下一帧 ▶</button>
+      <button class="small-btn" id="lbModeToggle">聚焦目标 / 完整 360°</button>
+    </div>
+    <div class="lb-right">
+      <button class="lb-close" id="lbClose">关闭 (Esc)</button>
+    </div>
+  </div>
+  <div class="lb-stage" id="lbStage">
+    <canvas id="panoCanvas"></canvas>
+    <div class="lb-tip">滚轮缩放 · 拖拽平移 · 直接点击全景中任意检测框可切换至该设施</div>
+  </div>
+  <div class="lb-scrubber">
+    <span id="lbModeLabel">观测序列</span>
+    <input type="range" id="lbSlider" min="0" max="0" value="0" />
+    <span id="lbCounter">0 / 0</span>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script>
+(() => {
+  const DATA = window.VIEWER_DATA;
+  const MAP = DATA.map;
+  const FRAMES = DATA.frames;
+  const ASSETS = DATA.assets;
+
+  const ASSET_BY_ID = new Map(ASSETS.map(a => [a.id, a]));
+  const FRAME_BY_NUM = new Map(FRAMES.map(f => [f.f, f]));
+
+  const OBS_BY_FRAME = new Map();
+  for (const f of FRAMES) OBS_BY_FRAME.set(f.f, []);
+  for (const a of ASSETS) {
+    for (const o of a.obs) OBS_BY_FRAME.get(o.f).push({ asset: a, obs: o });
+  }
+
+  const GROUP_COL = { overhead: "#ff4842", light: "#ffd60a", curb: "#38bdf8" };
+  const SEG_COL = { 0: "#60a5fa", 1: "#2dd4bf", 2: "#fbbf24" };
+  const SEG_SHORT = { 0: "去程", 1: "返程", 2: "高科园路" };
+  const CLASS_ORDER = [
+    ["ALL", "全部", null],
+    ["Traffic Sign", "标志", "#ff4842"],
+    ["Signal Light", "信号灯", "#ff4842"],
+    ["Surveillance Camera", "监控", "#ff4842"],
+    ["Street Light", "路灯", "#ffd60a"],
+    ["Cylindrical Bollard", "防撞柱", "#38bdf8"],
+    ["Spherical Bollard", "防撞墩", "#38bdf8"],
+    ["Trash Bin", "垃圾桶", "#38bdf8"],
+    ["Fire Hydrant", "消防栓", "#38bdf8"],
+  ];
+
+  const state = {
+    classFilter: "ALL",
+    crossOnly: false,
+    showTraj: true,
+    selectedId: null,
+    hoveredId: null,
+    hoveredObsFrame: null,
+    filteredAssets: ASSETS.slice(),
+    vx: MAP.w * 0.5,
+    vy: MAP.h * 0.5,
+    zoom: 0.35,
+  };
+
+  const panoCache = new Map();
+  function loadPano(fnum, cb) {
+    const f = FRAME_BY_NUM.get(fnum);
+    if (!f) return;
+    let rec = panoCache.get(fnum);
+    if (rec) {
+      if (rec.loaded) cb(rec.img);
+      else rec.waiters.push(cb);
+      return;
+    }
+    const img = new Image();
+    rec = { img, loaded: false, waiters: [cb] };
+    panoCache.set(fnum, rec);
+    img.onload = () => {
+      rec.loaded = true;
+      for (const w of rec.waiters) w(img);
+      rec.waiters = [];
+    };
+    img.src = f.img;
+  }
+
+  function worldToMapPx(x, y) {
+    const px = ((x - MAP.x_min) / (MAP.x_max - MAP.x_min)) * MAP.w;
+    const py = ((MAP.y_max - y) / (MAP.y_max - MAP.y_min)) * MAP.h;
+    return [px, py];
+  }
+  const ASSET_PX = new Map(ASSETS.map(a => [a.id, worldToMapPx(a.x, a.y)]));
+  const FRAME_PX = new Map(FRAMES.map(f => [f.f, worldToMapPx(f.x, f.y)]));
+
+  // ==================== FILTER CHIPS ====================
+  const chipsEl = document.getElementById("classChips");
+  const btnCross = document.getElementById("btnCrossOnly");
+  const btnTraj = document.getElementById("btnShowTraj");
+
+  function renderClassChips() {
+    const counts = {};
+    for (const a of ASSETS) counts[a.c] = (counts[a.c] || 0) + 1;
+    chipsEl.innerHTML = "";
+    for (const [key, label, dotCol] of CLASS_ORDER) {
+      const el = document.createElement("div");
+      el.className = "chip" + (state.classFilter === key ? " active" : "");
+      const cnt = key === "ALL" ? ASSETS.length : (counts[key] || 0);
+      el.innerHTML = (dotCol ? `<span class="dot" style="background:${dotCol}"></span>` : "") +
+        `${label} <span style="opacity:.72">${cnt}</span>`;
+      el.onclick = () => { state.classFilter = key; applyFilter(); };
+      chipsEl.appendChild(el);
+    }
+  }
+
+  btnCross.onclick = () => { state.crossOnly = !state.crossOnly; applyFilter(); };
+  btnTraj.onclick = () => {
+    state.showTraj = !state.showTraj;
+    btnTraj.classList.toggle("toggle-on", state.showTraj);
+    drawBev();
+  };
+
+  function applyFilter() {
+    renderClassChips();
+    const nCross = ASSETS.filter(a => a.cross && (state.classFilter === "ALL" || a.c === state.classFilter)).length;
+    btnCross.textContent = `仅跨趟 (${nCross})`;
+    btnCross.classList.toggle("toggle-on", state.crossOnly);
+
+    state.filteredAssets = ASSETS.filter(a => {
+      if (state.classFilter !== "ALL" && a.c !== state.classFilter) return false;
+      if (state.crossOnly && !a.cross) return false;
+      return true;
+    });
+    document.getElementById("brandSummary").textContent =
+      `共 ${state.filteredAssets.length} 处设施 · ${FRAMES.length} 帧全景`;
+    drawBev();
+  }
+
+  // ==================== BEV CANVAS ====================
+  const bevCanvas = document.getElementById("bevCanvas");
+  const bevCtx = bevCanvas.getContext("2d");
+  const mapPane = document.getElementById("mapPane");
+  const hoverTip = document.getElementById("hoverTip");
+  const satImg = new Image();
+  let satLoaded = false;
+
+  function resizeBev() {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = mapPane.getBoundingClientRect();
+    bevCanvas.width = Math.round(rect.width * dpr);
+    bevCanvas.height = Math.round(rect.height * dpr);
+    bevCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawBev();
+  }
+
+  function fitMap() {
+    const rect = mapPane.getBoundingClientRect();
+    const zx = (rect.width - 28) / MAP.w;
+    const zy = (rect.height - 28) / MAP.h;
+    state.zoom = Math.min(zx, zy) * 1.02;
+    state.vx = MAP.w * 0.5;
+    state.vy = MAP.h * 0.5;
+    drawBev();
+  }
+
+  function focusAssetOnMap(asset, minZoom = 1.5) {
+    const [px, py] = ASSET_PX.get(asset.id);
+    state.vx = px;
+    state.vy = py;
+    if (state.zoom < minZoom) state.zoom = minZoom;
+    drawBev();
+  }
+
+  function mapToScreen(mx, my) {
+    const rect = mapPane.getBoundingClientRect();
+    return [(mx - state.vx) * state.zoom + rect.width * 0.5,
+            (my - state.vy) * state.zoom + rect.height * 0.5];
+  }
+  function screenToMap(sx, sy) {
+    const rect = mapPane.getBoundingClientRect();
+    return [(sx - rect.width * 0.5) / state.zoom + state.vx,
+            (sy - rect.height * 0.5) / state.zoom + state.vy];
+  }
+
+  function drawMarker(ctx, sx, sy, g, r, highlight = false) {
+    const col = GROUP_COL[g] || "#38bdf8";
+    ctx.save();
+    if (highlight) {
+      ctx.beginPath();
+      ctx.arc(sx, sy, r * 2.15, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,255,255,0.22)";
+      ctx.fill();
+      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = "#ffffff";
+      ctx.stroke();
+    }
+    ctx.fillStyle = col;
+    ctx.strokeStyle = g === "light" ? "#0f172a" : "#ffffff";
+    ctx.lineWidth = highlight ? 1.8 : 1.0;
+
+    if (g === "overhead") {
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - r * 1.25);
+      ctx.lineTo(sx - r * 1.1, sy + r * 0.9);
+      ctx.lineTo(sx + r * 1.1, sy + r * 0.9);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    } else if (g === "light") {
+      ctx.beginPath();
+      for (let k = 0; k < 10; k++) {
+        const ang = -Math.PI / 2 + k * Math.PI / 5;
+        const rad = k % 2 === 0 ? r * 1.35 : r * 0.55;
+        const x = sx + Math.cos(ang) * rad, y = sy + Math.sin(ang) * rad;
+        if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.arc(sx, sy, r * 0.95, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawBev() {
+    const rect = mapPane.getBoundingClientRect();
+    const W = rect.width, H = rect.height;
+    bevCtx.clearRect(0, 0, W, H);
+    bevCtx.fillStyle = "#090e1a";
+    bevCtx.fillRect(0, 0, W, H);
+
+    if (satLoaded) {
+      const [sx0, sy0] = mapToScreen(0, 0);
+      bevCtx.drawImage(satImg, sx0, sy0, MAP.w * state.zoom, MAP.h * state.zoom);
+    }
+
+    if (state.showTraj) {
+      for (const sid of [0, 1, 2]) {
+        const segFrames = FRAMES.filter(f => f.s === sid);
+        bevCtx.save();
+        bevCtx.beginPath();
+        segFrames.forEach((f, idx) => {
+          const [mx, my] = FRAME_PX.get(f.f);
+          const [sx, sy] = mapToScreen(mx, my);
+          if (idx === 0) bevCtx.moveTo(sx, sy); else bevCtx.lineTo(sx, sy);
+        });
+        bevCtx.strokeStyle = SEG_COL[sid];
+        bevCtx.globalAlpha = 0.54;
+        bevCtx.lineWidth = Math.max(1.5, Math.min(3.5, state.zoom * 2.2));
+        bevCtx.stroke();
+        bevCtx.restore();
+      }
+    }
+
+    const baseR = Math.max(4.0, Math.min(7.8, 3.3 + state.zoom * 2.5));
+
+    const selAsset = state.selectedId ? ASSET_BY_ID.get(state.selectedId) : null;
+    if (selAsset) {
+      const [amx, amy] = ASSET_PX.get(selAsset.id);
+      const [asx, asy] = mapToScreen(amx, amy);
+      selAsset.obs.forEach((o, idx) => {
+        const [fmx, fmy] = FRAME_PX.get(o.f);
+        const [fsx, fsy] = mapToScreen(fmx, fmy);
+        const isHov = state.hoveredObsFrame === o.f;
+        bevCtx.save();
+        bevCtx.beginPath();
+        bevCtx.moveTo(fsx, fsy);
+        bevCtx.lineTo(asx, asy);
+        bevCtx.setLineDash(isHov ? [] : [5, 5]);
+        bevCtx.strokeStyle = isHov ? "#facc15" : SEG_COL[o.s];
+        bevCtx.globalAlpha = isHov ? 0.98 : 0.62;
+        bevCtx.lineWidth = isHov ? 2.8 : 1.5;
+        bevCtx.stroke();
+        bevCtx.restore();
+
+        bevCtx.save();
+        const cr = isHov ? 11 : 8;
+        bevCtx.beginPath();
+        bevCtx.arc(fsx, fsy, cr, 0, Math.PI * 2);
+        bevCtx.fillStyle = isHov ? "#facc15" : SEG_COL[o.s];
+        bevCtx.fill();
+        bevCtx.lineWidth = 1.6;
+        bevCtx.strokeStyle = "#0f172a";
+        bevCtx.stroke();
+        bevCtx.fillStyle = "#0f172a";
+        bevCtx.font = `bold ${isHov ? 11 : 9.5}px sans-serif`;
+        bevCtx.textAlign = "center";
+        bevCtx.textBaseline = "middle";
+        bevCtx.fillText(String(idx + 1), fsx, fsy + 0.5);
+        bevCtx.restore();
+      });
+    }
+
+    for (const a of state.filteredAssets) {
+      if (a.id === state.selectedId) continue;
+      const [mx, my] = ASSET_PX.get(a.id);
+      const [sx, sy] = mapToScreen(mx, my);
+      if (sx < -20 || sx > W + 20 || sy < -20 || sy > H + 20) continue;
+      const isHov = a.id === state.hoveredId;
+      drawMarker(bevCtx, sx, sy, a.g, isHov ? baseR * 1.45 : baseR, isHov);
+    }
+
+    if (selAsset) {
+      const [mx, my] = ASSET_PX.get(selAsset.id);
+      const [sx, sy] = mapToScreen(mx, my);
+      drawMarker(bevCtx, sx, sy, selAsset.g, Math.max(7.5, baseR * 1.55), true);
+      const tag = `${selAsset.cs} #${selAsset.id}`;
+      bevCtx.save();
+      bevCtx.font = "bold 12px Microsoft YaHei, sans-serif";
+      const tw = bevCtx.measureText(tag).width;
+      const bx = sx - tw * 0.5 - 7, by = sy - 33;
+      bevCtx.fillStyle = "rgba(15, 23, 42, 0.94)";
+      bevCtx.strokeStyle = "#ffffff";
+      bevCtx.lineWidth = 1.3;
+      bevCtx.beginPath();
+      bevCtx.roundRect(bx, by, tw + 14, 22, 6);
+      bevCtx.fill(); bevCtx.stroke();
+      bevCtx.fillStyle = "#ffffff";
+      bevCtx.textAlign = "center";
+      bevCtx.textBaseline = "middle";
+      bevCtx.fillText(tag, sx, by + 11);
+      bevCtx.restore();
+    }
+  }
+
+  function hitTestBev(sx, sy) {
+    const selAsset = state.selectedId ? ASSET_BY_ID.get(state.selectedId) : null;
+    if (selAsset) {
+      for (let idx = 0; idx < selAsset.obs.length; idx++) {
+        const o = selAsset.obs[idx];
+        const [fmx, fmy] = FRAME_PX.get(o.f);
+        const [fsx, fsy] = mapToScreen(fmx, fmy);
+        if (Math.hypot(fsx - sx, fsy - sy) <= 13) {
+          return { type: "cam", asset: selAsset, obsIdx: idx, obs: o };
+        }
+      }
+    }
+    let best = null, bestD = 14;
+    for (const a of state.filteredAssets) {
+      const [mx, my] = ASSET_PX.get(a.id);
+      const [ax, ay] = mapToScreen(mx, my);
+      const d = Math.hypot(ax - sx, ay - sy);
+      if (d < bestD) { bestD = d; best = a; }
+    }
+    return best ? { type: "asset", asset: best } : null;
+  }
+
+  let dragging = false, dragMoved = false, lastX = 0, lastY = 0;
+  bevCanvas.addEventListener("mousedown", e => {
+    dragging = true; dragMoved = false; lastX = e.clientX; lastY = e.clientY;
+    bevCanvas.classList.add("dragging");
+  });
+  window.addEventListener("mousemove", e => {
+    if (dragging) {
+      const dx = e.clientX - lastX, dy = e.clientY - lastY;
+      if (Math.hypot(dx, dy) > 2) dragMoved = true;
+      lastX = e.clientX; lastY = e.clientY;
+      state.vx -= dx / state.zoom;
+      state.vy -= dy / state.zoom;
+      drawBev();
+      return;
+    }
+    const rect = bevCanvas.getBoundingClientRect();
+    if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) {
+      hoverTip.style.display = "none";
+      return;
+    }
+    const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+    const hit = hitTestBev(sx, sy);
+    if (hit && hit.type === "cam") {
+      bevCanvas.classList.add("pointer");
+      state.hoveredId = null;
+      state.hoveredObsFrame = hit.obs.f;
+      hoverTip.innerHTML =
+        `<b>机位 ${hit.obsIdx + 1}</b> · 帧 #${String(hit.obs.f).padStart(4, "0")} (${SEG_SHORT[hit.obs.s]}) · 距离 ${hit.obs.d} m · 点击看全景`;
+      hoverTip.style.left = Math.min(rect.width - 280, sx + 14) + "px";
+      hoverTip.style.top = Math.max(10, sy - 38) + "px";
+      hoverTip.style.display = "block";
+      drawBev();
+    } else if (hit && hit.type === "asset") {
+      bevCanvas.classList.add("pointer");
+      state.hoveredId = hit.asset.id;
+      state.hoveredObsFrame = null;
+      const a = hit.asset;
+      hoverTip.innerHTML =
+        `<b>${a.cn} #${a.id}</b> · ${a.nv} 帧观测 · 距相机 ${a.md}–${a.xd} m` +
+        `${a.cross ? " · <span style='color:#fde047'>跨趟融合</span>" : ""}`;
+      hoverTip.style.left = Math.min(rect.width - 290, sx + 14) + "px";
+      hoverTip.style.top = Math.max(10, sy - 38) + "px";
+      hoverTip.style.display = "block";
+      drawBev();
+    } else {
+      bevCanvas.classList.remove("pointer");
+      hoverTip.style.display = "none";
+      if (state.hoveredId !== null || state.hoveredObsFrame !== null) {
+        state.hoveredId = null; state.hoveredObsFrame = null;
+        drawBev();
+      }
+    }
+  });
+  window.addEventListener("mouseup", () => { dragging = false; bevCanvas.classList.remove("dragging"); });
+  bevCanvas.addEventListener("click", e => {
+    if (dragMoved) return;
+    const rect = bevCanvas.getBoundingClientRect();
+    const hit = hitTestBev(e.clientX - rect.left, e.clientY - rect.top);
+    if (!hit) return;
+    if (hit.type === "cam") openLightboxAssetObs(hit.asset, hit.obsIdx);
+    else selectAsset(hit.asset.id, false);
+  });
+  bevCanvas.addEventListener("wheel", e => {
+    e.preventDefault();
+    const rect = bevCanvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+    const [beforeX, beforeY] = screenToMap(sx, sy);
+    const factor = e.deltaY < 0 ? 1.18 : 1 / 1.18;
+    state.zoom = Math.max(0.18, Math.min(6.5, state.zoom * factor));
+    const [afterX, afterY] = screenToMap(sx, sy);
+    state.vx += beforeX - afterX;
+    state.vy += beforeY - afterY;
+    drawBev();
+  }, { passive: false });
+
+  document.getElementById("btnZoomIn").onclick = () => { state.zoom = Math.min(6.5, state.zoom * 1.35); drawBev(); };
+  document.getElementById("btnZoomOut").onclick = () => { state.zoom = Math.max(0.18, state.zoom / 1.35); drawBev(); };
+  document.getElementById("btnFit").onclick = fitMap;
+
+  // ==================== RIGHT INSPECTOR ====================
+  function drawObsCrop(canvas, img, obs, col) {
+    const cw = 360, ch = 270;
+    canvas.width = cw; canvas.height = ch;
+    const ctx = canvas.getContext("2d");
+    const W = img.naturalWidth, H = img.naturalHeight;
+
+    let [nx1, ny1, nx2, ny2] = obs.b;
+    const wrapped = nx2 < nx1;
+    let x1 = nx1 * W, y1 = ny1 * H, x2 = (wrapped ? nx2 + 1 : nx2) * W, y2 = ny2 * H;
+    const bw = Math.max(8, x2 - x1), bh = Math.max(8, y2 - y1);
+    const cx = (x1 + x2) * 0.5, cy = (y1 + y2) * 0.5;
+
+    let cropW = Math.max(170, bw * 2.8, bh * 2.5 * (cw / ch));
+    let cropH = cropW * (ch / cw);
+    if (cropH > H * 0.72) { cropH = H * 0.72; cropW = cropH * (cw / ch); }
+
+    let sx = cx - cropW * 0.5;
+    let sy = Math.max(0, Math.min(H - cropH, cy - cropH * 0.5));
+
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(0, 0, cw, ch);
+
+    const sxMod = ((sx % W) + W) % W;
+    const part1W = Math.min(cropW, W - sxMod);
+    const dst1W = (part1W / cropW) * cw;
+    ctx.drawImage(img, sxMod, sy, part1W, cropH, 0, 0, dst1W, ch);
+    if (part1W < cropW - 0.5) {
+      const part2W = cropW - part1W;
+      ctx.drawImage(img, 0, sy, part2W, cropH, dst1W, 0, cw - dst1W, ch);
+    }
+
+    const rx1 = ((x1 - sx) / cropW) * cw;
+    const ry1 = ((y1 - sy) / cropH) * ch;
+    const rbw = (bw / cropW) * cw;
+    const rbh = (bh / cropH) * ch;
+    ctx.fillStyle = col + "26";
+    ctx.fillRect(rx1, ry1, rbw, rbh);
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 2.4;
+    ctx.strokeRect(rx1, ry1, rbw, rbh);
+  }
+
+  let obsObserver = null;
+  function selectAsset(id, recenter = false) {
+    const asset = ASSET_BY_ID.get(id);
+    if (!asset) return;
+    state.selectedId = id;
+    state.hoveredObsFrame = null;
+    if (recenter) focusAssetOnMap(asset);
+
+    const col = GROUP_COL[asset.g] || "#38bdf8";
+    const badge = document.getElementById("inspId");
+    badge.textContent = `#${asset.id}`;
+    badge.style.borderColor = col;
+    document.getElementById("inspClass").textContent = asset.cn;
+
+    const segLabels = asset.segs.map(s => SEG_SHORT[s]).join(" + ");
+    document.getElementById("inspMeta").innerHTML = `
+      <span class="meta-tag"><b>${asset.nv}</b> 帧多视角观测</span>
+      <span class="meta-tag ${asset.cross ? "cross" : ""}">${asset.cross ? "★ 跨趟融合：" : "单趟："}${segLabels}</span>
+      <span class="meta-tag">观测距离 <b>${asset.md}–${asset.xd} m</b></span>
+      <span class="meta-tag">坐标 (${asset.x.toFixed(1)}, ${asset.y.toFixed(1)}, ${asset.z.toFixed(1)}) m</span>
+    `;
+    document.getElementById("obsCountText").textContent = `全部 ${asset.obs.length} 次街景观测`;
+
+    const grid = document.getElementById("obsGrid");
+    if (obsObserver) { obsObserver.disconnect(); obsObserver = null; }
+    grid.innerHTML = "";
+    grid.scrollTop = 0;
+
+    const bindLoad = (card, cvs, loader, o) => {
+      if (card.dataset.loaded) return;
+      card.dataset.loaded = "1";
+      loadPano(o.f, img => {
+        if (state.selectedId === asset.id) {
+          drawObsCrop(cvs, img, o, col);
+          if (loader) loader.remove();
+        }
+      });
+    };
+
+    if ("IntersectionObserver" in window) {
+      obsObserver = new IntersectionObserver(entries => {
+        for (const ent of entries) {
+          if (!ent.isIntersecting) continue;
+          const card = ent.target;
+          obsObserver.unobserve(card);
+          if (card._triggerLoad) card._triggerLoad();
+        }
+      }, { root: grid, rootMargin: "220px" });
+    }
+
+    asset.obs.forEach((o, idx) => {
+      const card = document.createElement("div");
+      card.className = "obs-card";
+      card.innerHTML = `
+        <div class="obs-canvas-wrap">
+          <canvas></canvas>
+          <div class="obs-loading">加载全景切片...</div>
+        </div>
+        <div class="obs-foot">
+          <span><span class="seg-pill seg-${o.s}">${SEG_SHORT[o.s]}</span> #${String(o.f).padStart(4, "0")}</span>
+          <span>机位 ${idx + 1} · <b>${o.d.toFixed(1)} m</b></span>
+        </div>
+      `;
+      const cvs = card.querySelector("canvas");
+      const loader = card.querySelector(".obs-loading");
+      card._triggerLoad = () => bindLoad(card, cvs, loader, o);
+      if (obsObserver && idx >= 8) obsObserver.observe(card);
+      else card._triggerLoad();
+      card.onmouseenter = () => { state.hoveredObsFrame = o.f; drawBev(); };
+      card.onmouseleave = () => { state.hoveredObsFrame = null; drawBev(); };
+      card.onclick = () => openLightboxAssetObs(asset, idx);
+      grid.appendChild(card);
+    });
+    drawBev();
+  }
+
+  function stepAsset(delta) {
+    const list = state.filteredAssets.length ? state.filteredAssets : ASSETS;
+    const curIdx = list.findIndex(a => a.id === state.selectedId);
+    const nextIdx = curIdx < 0 ? 0 : (curIdx + delta + list.length) % list.length;
+    selectAsset(list[nextIdx].id, true);
+  }
+  document.getElementById("btnPrevAsset").onclick = () => stepAsset(-1);
+  document.getElementById("btnNextAsset").onclick = () => stepAsset(1);
+  document.getElementById("btnFocusAsset").onclick = () => {
+    const a = ASSET_BY_ID.get(state.selectedId);
+    if (a) focusAssetOnMap(a, 1.9);
+  };
+
+  function doSearch() {
+    const raw = document.getElementById("idSearch").value.trim().replace(/^#/, "");
+    const num = parseInt(raw, 10);
+    if (!Number.isFinite(num) || !ASSET_BY_ID.has(num)) {
+      document.getElementById("idSearch").style.borderBottom = "2px solid #ef4444";
+      setTimeout(() => document.getElementById("idSearch").style.borderBottom = "", 900);
+      return;
+    }
+    const target = ASSET_BY_ID.get(num);
+    if (state.classFilter !== "ALL" && state.classFilter !== target.c) state.classFilter = "ALL";
+    if (state.crossOnly && !target.cross) state.crossOnly = false;
+    applyFilter();
+    selectAsset(num, true);
+    focusAssetOnMap(target, 1.9);
+  }
+  document.getElementById("idSearchBtn").onclick = doSearch;
+  document.getElementById("idSearch").addEventListener("keydown", e => { if (e.key === "Enter") doSearch(); });
+
+  // ==================== 360° PANORAMA LIGHTBOX ====================
+  const lightbox = document.getElementById("lightbox");
+  const lbStage = document.getElementById("lbStage");
+  const panoCanvas = document.getElementById("panoCanvas");
+  const panoCtx = panoCanvas.getContext("2d");
+  const lbSlider = document.getElementById("lbSlider");
+
+  const lb = {
+    open: false, mode: "asset", asset: null, idx: 0, fnum: 0, img: null,
+    zoom: 1.0, panX: 0.5, panY: 0.5, focusedZoom: false,
+    playing: false, playTimer: null, hitBoxes: [],
+  };
+
+  function resizePano() {
+    if (!lb.open) return;
+    const dpr = window.devicePixelRatio || 1;
+    const rect = lbStage.getBoundingClientRect();
+    panoCanvas.width = Math.round(rect.width * dpr);
+    panoCanvas.height = Math.round(rect.height * dpr);
+    panoCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawPano();
+  }
+
+  function resetPanoView(focusObs = null) {
+    if (focusObs) {
+      let [x1, y1, x2, y2] = focusObs.b;
+      if (x2 < x1) x2 += 1;
+      lb.panX = ((x1 + x2) * 0.5) % 1;
+      lb.panY = (y1 + y2) * 0.5;
+      lb.zoom = 2.6;
+      lb.focusedZoom = true;
+    } else {
+      lb.panX = 0.5; lb.panY = 0.5; lb.zoom = 1.0; lb.focusedZoom = false;
+    }
+  }
+
+  function showLightboxFrame() {
+    if (lb.mode === "asset") {
+      const o = lb.asset.obs[lb.idx];
+      lb.fnum = o.f;
+      document.getElementById("lbTitle").textContent =
+        `${lb.asset.cn} #${lb.asset.id} · 机位 ${lb.idx + 1}/${lb.asset.obs.length}`;
+      document.getElementById("lbSub").textContent =
+        `${DATA.seg_names[o.s]} · 帧 #${String(o.f).padStart(4, "0")} · 距离 ${o.d.toFixed(1)} m`;
+      document.getElementById("lbModeLabel").textContent = `设施 #${lb.asset.id}`;
+      lbSlider.max = lb.asset.obs.length - 1;
+      lbSlider.value = lb.idx;
+      document.getElementById("lbCounter").textContent = `${lb.idx + 1} / ${lb.asset.obs.length}`;
+      if (lb.focusedZoom) resetPanoView(o);
+    } else {
+      const fr = FRAMES[lb.idx];
+      lb.fnum = fr.f;
+      const items = OBS_BY_FRAME.get(fr.f) || [];
+      document.getElementById("lbTitle").textContent = `360° 全景漫游 · ${DATA.seg_names[fr.s]}`;
+      document.getElementById("lbSub").textContent =
+        `帧 #${String(fr.f).padStart(4, "0")} · ${fr.road} · 本帧 ${items.length} 处设施`;
+      document.getElementById("lbModeLabel").textContent = "全走廊帧序";
+      lbSlider.max = FRAMES.length - 1;
+      lbSlider.value = lb.idx;
+      document.getElementById("lbCounter").textContent = `${lb.idx + 1} / ${FRAMES.length}`;
+    }
+    const targetF = lb.fnum;
+    loadPano(targetF, img => {
+      if (lb.open && lb.fnum === targetF) {
+        lb.img = img;
+        drawPano();
+      }
+    });
+  }
+
+  function openLightboxAssetObs(asset, obsIdx) {
+    stopPlay();
+    lb.open = true; lb.mode = "asset"; lb.asset = asset; lb.idx = obsIdx;
+    resetPanoView(null);
+    lightbox.classList.add("open");
+    resizePano();
+    showLightboxFrame();
+  }
+
+  function openLightboxRoam(startFnum = 0) {
+    stopPlay();
+    lb.open = true; lb.mode = "roam";
+    lb.asset = state.selectedId ? ASSET_BY_ID.get(state.selectedId) : null;
+    lb.idx = Math.max(0, FRAMES.findIndex(f => f.f === startFnum));
+    resetPanoView(null);
+    lightbox.classList.add("open");
+    resizePano();
+    showLightboxFrame();
+  }
+
+  function closeLightbox() { stopPlay(); lb.open = false; lightbox.classList.remove("open"); }
+  function stopPlay() {
+    lb.playing = false;
+    if (lb.playTimer) { clearInterval(lb.playTimer); lb.playTimer = null; }
+    document.getElementById("lbPlay").textContent = "▶ 自动播放";
+  }
+
+  document.getElementById("btnRoamPano").onclick = () => {
+    const sel = state.selectedId ? ASSET_BY_ID.get(state.selectedId) : null;
+    openLightboxRoam(sel ? sel.obs[0].f : 0);
+  };
+  document.getElementById("lbClose").onclick = closeLightbox;
+  document.getElementById("lbPrev").onclick = () => {
+    const maxLen = lb.mode === "asset" ? lb.asset.obs.length : FRAMES.length;
+    lb.idx = (lb.idx - 1 + maxLen) % maxLen;
+    showLightboxFrame();
+  };
+  document.getElementById("lbNext").onclick = () => {
+    const maxLen = lb.mode === "asset" ? lb.asset.obs.length : FRAMES.length;
+    lb.idx = (lb.idx + 1) % maxLen;
+    showLightboxFrame();
+  };
+  document.getElementById("lbPlay").onclick = () => {
+    if (lb.playing) { stopPlay(); return; }
+    lb.playing = true;
+    document.getElementById("lbPlay").textContent = "⏸ 暂停";
+    const interval = lb.mode === "asset" ? 950 : 420;
+    lb.playTimer = setInterval(() => {
+      const maxLen = lb.mode === "asset" ? lb.asset.obs.length : FRAMES.length;
+      lb.idx = (lb.idx + 1) % maxLen;
+      showLightboxFrame();
+    }, interval);
+  };
+  document.getElementById("lbModeToggle").onclick = () => {
+    if (lb.mode === "asset") {
+      if (lb.focusedZoom) resetPanoView(null);
+      else resetPanoView(lb.asset.obs[lb.idx]);
+      drawPano();
+    } else {
+      resetPanoView(null);
+      drawPano();
+    }
+  };
+  lbSlider.addEventListener("input", () => { lb.idx = parseInt(lbSlider.value, 10); showLightboxFrame(); });
+
+  function drawPano() {
+    if (!lb.open || !lb.img) return;
+    const rect = lbStage.getBoundingClientRect();
+    const W = rect.width, H = rect.height;
+    panoCtx.clearRect(0, 0, W, H);
+    panoCtx.fillStyle = "#050912";
+    panoCtx.fillRect(0, 0, W, H);
+
+    const baseScale = Math.min(W / DATA.pano.w, H / DATA.pano.h);
+    const drawW = DATA.pano.w * baseScale * lb.zoom;
+    const drawH = DATA.pano.h * baseScale * lb.zoom;
+    const ox = W * 0.5 - lb.panX * drawW;
+    const oy = H * 0.5 - lb.panY * drawH;
+
+    panoCtx.drawImage(lb.img, ox, oy, drawW, drawH);
+
+    const items = OBS_BY_FRAME.get(lb.fnum) || [];
+    lb.hitBoxes = [];
+    const selId = lb.mode === "asset" ? lb.asset.id : state.selectedId;
+    const ordered = items.slice().sort((a, b) => (a.asset.id === selId ? 1 : 0) - (b.asset.id === selId ? 1 : 0));
+
+    for (const { asset, obs } of ordered) {
+      const isSel = asset.id === selId;
+      const col = GROUP_COL[asset.g] || "#38bdf8";
+      let [x1, y1, x2, y2] = obs.b;
+      const parts = x2 < x1 ? [[x1, y1, 1.0, y2], [0.0, y1, x2, y2]] : [[x1, y1, x2, y2]];
+      for (const [px1, py1, px2, py2] of parts) {
+        const sx = ox + px1 * drawW, sy = oy + py1 * drawH;
+        const sw = (px2 - px1) * drawW, sh = (py2 - py1) * drawH;
+        lb.hitBoxes.push({ asset, obs, sx, sy, sw, sh });
+
+        panoCtx.save();
+        panoCtx.fillStyle = isSel ? col + "30" : col + "14";
+        panoCtx.fillRect(sx, sy, sw, sh);
+        panoCtx.strokeStyle = isSel ? "#ffffff" : col;
+        panoCtx.lineWidth = isSel ? 3.0 : 1.5;
+        panoCtx.globalAlpha = isSel ? 1.0 : 0.82;
+        panoCtx.strokeRect(sx, sy, sw, sh);
+        if (isSel) {
+          panoCtx.strokeStyle = col;
+          panoCtx.lineWidth = 1.6;
+          panoCtx.strokeRect(sx - 2, sy - 2, sw + 4, sh + 4);
+        }
+        panoCtx.restore();
+      }
+      const [lx1, ly1] = parts[0];
+      const tx = ox + lx1 * drawW, ty = oy + ly1 * drawH;
+      const tag = `${asset.cs} #${asset.id}`;
+      panoCtx.save();
+      panoCtx.font = isSel ? "bold 13px Microsoft YaHei, sans-serif" : "11px Microsoft YaHei, sans-serif";
+      const tw = panoCtx.measureText(tag).width;
+      const ph = isSel ? 21 : 17;
+      const py = Math.max(4, ty - ph - 3);
+      panoCtx.fillStyle = isSel ? "rgba(15, 23, 42, 0.95)" : "rgba(15, 23, 42, 0.72)";
+      panoCtx.strokeStyle = isSel ? "#facc15" : col;
+      panoCtx.lineWidth = isSel ? 1.8 : 1.0;
+      panoCtx.beginPath();
+      panoCtx.roundRect(tx, py, tw + 10, ph, 4);
+      panoCtx.fill(); panoCtx.stroke();
+      panoCtx.fillStyle = isSel ? "#fde047" : "#f8fafc";
+      panoCtx.textBaseline = "middle";
+      panoCtx.fillText(tag, tx + 5, py + ph * 0.5 + 0.5);
+      panoCtx.restore();
+    }
+  }
+
+  let lbDrag = false, lbMoved = false, lbLX = 0, lbLY = 0;
+  panoCanvas.addEventListener("mousedown", e => {
+    lbDrag = true; lbMoved = false; lbLX = e.clientX; lbLY = e.clientY;
+    panoCanvas.classList.add("dragging");
+  });
+  window.addEventListener("mousemove", e => {
+    if (!lb.open) return;
+    if (lbDrag) {
+      const dx = e.clientX - lbLX, dy = e.clientY - lbLY;
+      if (Math.hypot(dx, dy) > 2) lbMoved = true;
+      lbLX = e.clientX; lbLY = e.clientY;
+      const rect = lbStage.getBoundingClientRect();
+      const baseScale = Math.min(rect.width / DATA.pano.w, rect.height / DATA.pano.h);
+      const drawW = DATA.pano.w * baseScale * lb.zoom;
+      const drawH = DATA.pano.h * baseScale * lb.zoom;
+      lb.panX = Math.max(0, Math.min(1, lb.panX - dx / drawW));
+      lb.panY = Math.max(0, Math.min(1, lb.panY - dy / drawH));
+      drawPano();
+      return;
+    }
+    const rect = panoCanvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+    const hit = lb.hitBoxes.some(b => sx >= b.sx && sx <= b.sx + b.sw && sy >= b.sy && sy <= b.sy + b.sh);
+    panoCanvas.classList.toggle("pointer", hit);
+  });
+  window.addEventListener("mouseup", () => { lbDrag = false; panoCanvas.classList.remove("dragging"); });
+  panoCanvas.addEventListener("wheel", e => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.2 : 1 / 1.2;
+    lb.zoom = Math.max(0.8, Math.min(7.0, lb.zoom * factor));
+    drawPano();
+  }, { passive: false });
+  panoCanvas.addEventListener("click", e => {
+    if (lbMoved) return;
+    const rect = panoCanvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+    let best = null, bestArea = Infinity;
+    for (const b of lb.hitBoxes) {
+      if (sx >= b.sx && sx <= b.sx + b.sw && sy >= b.sy && sy <= b.sy + b.sh) {
+        const area = b.sw * b.sh;
+        if (area < bestArea) { bestArea = area; best = b; }
+      }
+    }
+    if (best) {
+      selectAsset(best.asset.id, true);
+      const obsIdx = best.asset.obs.findIndex(o => o.f === lb.fnum);
+      if (lb.mode === "asset" && obsIdx >= 0) {
+        lb.asset = best.asset; lb.idx = obsIdx; showLightboxFrame();
+      } else {
+        drawPano();
+      }
+    }
+  });
+
+  window.addEventListener("keydown", e => {
+    if (e.target.tagName === "INPUT") return;
+    if (lb.open) {
+      if (e.key === "Escape") closeLightbox();
+      else if (e.key === "ArrowLeft") document.getElementById("lbPrev").click();
+      else if (e.key === "ArrowRight") document.getElementById("lbNext").click();
+      else if (e.key === " ") { e.preventDefault(); document.getElementById("lbPlay").click(); }
+    } else {
+      if (e.key === "ArrowLeft") stepAsset(-1);
+      else if (e.key === "ArrowRight") stepAsset(1);
+    }
+  });
+
+  window.addEventListener("resize", () => { resizeBev(); resizePano(); });
+
+  // ==================== BOOTSTRAP ====================
+  satImg.onload = () => {
+    satLoaded = true;
+    resizeBev();
+    fitMap();
+    applyFilter();
+    const init =
+      ASSETS.find(a => a.cross && a.c === "Traffic Sign" && a.nv >= 8 && a.nv <= 16 && a.md <= 12 && a.xd <= 45) ||
+      ASSETS.find(a => a.cross && a.nv >= 8 && a.nv <= 16 && a.md <= 12) ||
+      ASSETS[0];
+    if (init) selectAsset(init.id, false);
+  };
+  satImg.src = MAP.img;
+})();
+</script>
+</body>
+</html>
