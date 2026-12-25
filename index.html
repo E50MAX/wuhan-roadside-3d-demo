@@ -359,117 +359,129 @@
   const SEG_COL = { 0: "#60a5fa", 1: "#2dd4bf", 2: "#fbbf24" };
   const SEG_SHORT = { 0: "去程", 1: "返程", 2: "高科园路" };
 
-  // ==================== PER-CATEGORY DISTINCT COLORS & VECTOR PICTOGRAM ICONS ====================
+  // ==================== PER-CATEGORY BORDERLESS SILHOUETTE ICONS (NO HEAVY CIRCLE DISC) ====================
+  // Clean 48x48 pure object silhouettes with thin dark contrast halo -> 4x less map occlusion, sharper legibility!
   const CLASS_SPEC = {
     "Traffic Sign": {
       label: "标志", color: "#ef4444",
-      // Classic roadside circular traffic sign on pole (vivid red ring + crisp white face + bold red prohibition slash)
+      // Crisp red-rimmed white circular traffic sign on slender post (no outer badge circle)
       glyph: `
-        <rect x="29.5" y="40" width="5" height="14.5" rx="1.8" fill="#cbd5e1"/>
-        <rect x="23" y="53" width="18" height="3.6" rx="1.8" fill="#94a3b8"/>
-        <circle cx="32" cy="24.5" r="15.5" fill="#ffffff" stroke="#ef4444" stroke-width="5.4"/>
-        <line x1="22.5" y1="15" x2="41.5" y2="34" stroke="#ef4444" stroke-width="5.0" stroke-linecap="round"/>
+        <rect x="21.5" y="30" width="5" height="15" rx="2" fill="#e2e8f0" stroke="#090e1a" stroke-width="2.2" paint-order="stroke fill"/>
+        <rect x="16" y="42.5" width="16" height="3.2" rx="1.6" fill="#cbd5e1" stroke="#090e1a" stroke-width="2" paint-order="stroke fill"/>
+        <circle cx="24" cy="18.5" r="13.5" fill="#ffffff" stroke="#090e1a" stroke-width="7.2"/>
+        <circle cx="24" cy="18.5" r="13.5" fill="#ffffff" stroke="#ef4444" stroke-width="4.4"/>
+        <line x1="15.5" y1="10" x2="32.5" y2="27" stroke="#ef4444" stroke-width="4.2" stroke-linecap="round"/>
       `,
     },
     "Signal Light": {
       label: "信号灯", color: "#f97316",
-      // Classic 3-lamp vertical traffic signal box (red / yellow / green) on pole
+      // Compact vertical 3-lamp traffic signal housing with red / yellow / green lights
       glyph: `
-        <rect x="30.2" y="47" width="3.6" height="9" rx="1.5" fill="#cbd5e1"/>
-        <rect x="21" y="9" width="22" height="40" rx="5.5" fill="#1e293b" stroke="#f8fafc" stroke-width="2.4"/>
-        <circle cx="32" cy="18.2" r="4.6" fill="#ff3b30"/>
-        <circle cx="32" cy="29.0" r="4.6" fill="#facc15"/>
-        <circle cx="32" cy="39.8" r="4.6" fill="#22c55e"/>
+        <rect x="21.8" y="39" width="4.4" height="7" rx="1.5" fill="#cbd5e1" stroke="#090e1a" stroke-width="2" paint-order="stroke fill"/>
+        <rect x="14" y="4" width="20" height="36" rx="5.5" fill="#111827" stroke="#f8fafc" stroke-width="2.2"/>
+        <rect x="14" y="4" width="20" height="36" rx="5.5" fill="none" stroke="#090e1a" stroke-width="4.4" opacity="0.55" paint-order="stroke"/>
+        <circle cx="24" cy="12.5" r="4.1" fill="#ff3b30"/>
+        <circle cx="24" cy="22.0" r="4.1" fill="#facc15"/>
+        <circle cx="24" cy="31.5" r="4.1" fill="#22c55e"/>
       `,
     },
     "Surveillance Camera": {
       label: "监控", color: "#a855f7",
-      // Pole-mounted CCTV camera silhouette with bracket & cyan glass lens
+      // Compact pole-mounted CCTV bullet camera silhouette
       glyph: `
-        <rect x="11" y="16" width="4.2" height="34" rx="2" fill="#cbd5e1"/>
-        <path d="M15 36 L25 36 L29 31" fill="none" stroke="#cbd5e1" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
-        <g transform="rotate(14 34 25)">
-          <rect x="19" y="16.5" width="27" height="14.5" rx="3.2" fill="#f8fafc" stroke="#a855f7" stroke-width="2"/>
-          <path d="M46 18.5 L53 16 L53 29.5 L46 29.5 Z" fill="#c084fc"/>
-          <circle cx="49.5" cy="23.5" r="2.5" fill="#0f172a"/>
-          <circle cx="26" cy="23.5" r="2.1" fill="#a855f7"/>
+        <rect x="6" y="10" width="4.4" height="33" rx="2" fill="#e2e8f0" stroke="#090e1a" stroke-width="2.2" paint-order="stroke fill"/>
+        <path d="M10 31 L19 31 L23 26" fill="none" stroke="#090e1a" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M10 31 L19 31 L23 26" fill="none" stroke="#e2e8f0" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <g transform="rotate(14 27 20)">
+          <rect x="13.5" y="12" width="23.5" height="13.5" rx="3" fill="#ffffff" stroke="#090e1a" stroke-width="4.2" paint-order="stroke fill"/>
+          <rect x="13.5" y="12" width="23.5" height="13.5" rx="3" fill="#f8fafc" stroke="#a855f7" stroke-width="2.2"/>
+          <path d="M37 14 L43.5 11.5 L43.5 24 L37 24 Z" fill="#c084fc" stroke="#090e1a" stroke-width="2.2" paint-order="stroke fill"/>
+          <circle cx="21" cy="18.8" r="2.3" fill="#a855f7"/>
         </g>
       `,
     },
     "Street Light": {
       label: "路灯", color: "#facc15",
-      // Classic curved gooseneck street lamp pole with glowing warm lamp & light beams
+      // Airy gooseneck street lamp pole with glowing warm head & crisp light beams
       glyph: `
-        <path d="M22 54 L22 20 Q22 11 33 11 L43 11" fill="none" stroke="#f8fafc" stroke-width="4.2" stroke-linecap="round"/>
-        <rect x="16" y="52.5" width="12" height="3.5" rx="1.7" fill="#cbd5e1"/>
-        <rect x="37" y="9" width="14" height="5.5" rx="2.6" fill="#facc15"/>
-        <ellipse cx="44" cy="16" rx="5.5" ry="2.6" fill="#fef08a"/>
-        <line x1="44" y1="21.5" x2="44" y2="30" stroke="#fde047" stroke-width="2.6" stroke-linecap="round"/>
-        <line x1="36.5" y1="20.5" x2="32.5" y2="27.5" stroke="#fde047" stroke-width="2.4" stroke-linecap="round"/>
-        <line x1="51.5" y1="20.5" x2="55.5" y2="27.5" stroke="#fde047" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M15 44 L15 14 Q15 6 24 6 L34 6" fill="none" stroke="#090e1a" stroke-width="7.2" stroke-linecap="round"/>
+        <path d="M15 44 L15 14 Q15 6 24 6 L34 6" fill="none" stroke="#f8fafc" stroke-width="3.8" stroke-linecap="round"/>
+        <rect x="9.5" y="42.5" width="11" height="3.2" rx="1.6" fill="#cbd5e1" stroke="#090e1a" stroke-width="2" paint-order="stroke fill"/>
+        <rect x="28" y="4" width="14" height="5.8" rx="2.6" fill="#facc15" stroke="#090e1a" stroke-width="2.2" paint-order="stroke fill"/>
+        <ellipse cx="35" cy="11.2" rx="5.2" ry="2.4" fill="#fef08a"/>
+        <line x1="35" y1="16" x2="35" y2="24" stroke="#090e1a" stroke-width="4.6" stroke-linecap="round"/>
+        <line x1="35" y1="16" x2="35" y2="24" stroke="#fde047" stroke-width="2.4" stroke-linecap="round"/>
+        <line x1="28.5" y1="15.2" x2="25" y2="21.8" stroke="#090e1a" stroke-width="4.4" stroke-linecap="round"/>
+        <line x1="28.5" y1="15.2" x2="25" y2="21.8" stroke="#fde047" stroke-width="2.2" stroke-linecap="round"/>
+        <line x1="41.5" y1="15.2" x2="45" y2="21.8" stroke="#090e1a" stroke-width="4.4" stroke-linecap="round"/>
+        <line x1="41.5" y1="15.2" x2="45" y2="21.8" stroke="#fde047" stroke-width="2.2" stroke-linecap="round"/>
       `,
     },
     "Cylindrical Bollard": {
       label: "路桩", color: "#38bdf8",
-      // Classic roadside cylindrical bollard post with 2 high-contrast reflective bands & base plate
+      // Slim roadside striped cylindrical bollard pillar on flat base (tiny map footprint!)
       glyph: `
-        <rect x="16" y="50" width="32" height="5.2" rx="2.5" fill="#94a3b8"/>
-        <path d="M23 50 L23 18 A9 9 0 0 1 41 18 L41 50 Z" fill="#38bdf8" stroke="#f8fafc" stroke-width="2.2"/>
-        <rect x="24" y="21" width="16" height="5.4" fill="#ffffff"/>
-        <rect x="24" y="31.5" width="16" height="5.4" fill="#ffffff"/>
+        <rect x="11" y="40.5" width="26" height="4.8" rx="2.2" fill="#cbd5e1" stroke="#090e1a" stroke-width="2.4" paint-order="stroke fill"/>
+        <path d="M16.5 40.5 L16.5 13 A7.5 7.5 0 0 1 31.5 13 L31.5 40.5 Z" fill="#38bdf8" stroke="#090e1a" stroke-width="4.2" paint-order="stroke fill"/>
+        <path d="M16.5 40.5 L16.5 13 A7.5 7.5 0 0 1 31.5 13 L31.5 40.5 Z" fill="#38bdf8" stroke="#f8fafc" stroke-width="1.6"/>
+        <rect x="17.5" y="15.5" width="13" height="4.8" fill="#ffffff"/>
+        <rect x="17.5" y="25.0" width="13" height="4.8" fill="#ffffff"/>
       `,
     },
     "Spherical Bollard": {
       label: "防撞墩", color: "#2dd4bf",
-      // Round stone barrier sphere on pedestal base with 3D sheen
+      // Compact round stone barrier sphere on slim pedestal base
       glyph: `
-        <path d="M16 53 L21 44 L43 44 L48 53 Z" fill="#94a3b8"/>
-        <circle cx="32" cy="30" r="16.5" fill="#2dd4bf" stroke="#f8fafc" stroke-width="2.3"/>
-        <ellipse cx="26.5" cy="23.5" rx="5.5" ry="3.6" transform="rotate(-28 26.5 23.5)" fill="rgba(255,255,255,0.58)"/>
+        <path d="M11 43.5 L15.5 35.5 L32.5 35.5 L37 43.5 Z" fill="#cbd5e1" stroke="#090e1a" stroke-width="2.4" paint-order="stroke fill"/>
+        <circle cx="24" cy="23.5" r="13.5" fill="#2dd4bf" stroke="#090e1a" stroke-width="4.4" paint-order="stroke fill"/>
+        <circle cx="24" cy="23.5" r="13.5" fill="#2dd4bf" stroke="#f8fafc" stroke-width="1.8"/>
+        <ellipse cx="19.2" cy="18" rx="4.5" ry="2.8" transform="rotate(-28 19.2 18)" fill="rgba(255,255,255,0.65)"/>
       `,
     },
     "Trash Bin": {
       label: "垃圾桶", color: "#34d399",
-      // Classic lidded street waste bin with vertical ribs
+      // Compact lidded street waste bin silhouette
       glyph: `
-        <rect x="25" y="10.5" width="14" height="4.5" rx="2" fill="none" stroke="#f8fafc" stroke-width="2.6"/>
-        <rect x="15" y="15" width="34" height="5.2" rx="2.5" fill="#34d399" stroke="#f8fafc" stroke-width="1.8"/>
-        <path d="M18.5 21 L45.5 21 L42.5 52.5 Q42.2 55 39.5 55 L24.5 55 Q21.8 55 21.5 52.5 Z" fill="#10b981" stroke="#f8fafc" stroke-width="2"/>
-        <line x1="26.5" y1="27" x2="27.5" y2="49" stroke="#ecfdf5" stroke-width="2.6" stroke-linecap="round"/>
-        <line x1="32" y1="27" x2="32" y2="49" stroke="#ecfdf5" stroke-width="2.6" stroke-linecap="round"/>
-        <line x1="37.5" y1="27" x2="36.5" y2="49" stroke="#ecfdf5" stroke-width="2.6" stroke-linecap="round"/>
+        <rect x="18" y="5.5" width="12" height="4.2" rx="1.8" fill="none" stroke="#090e1a" stroke-width="4.5"/>
+        <rect x="18" y="5.5" width="12" height="4.2" rx="1.8" fill="none" stroke="#f8fafc" stroke-width="2.2"/>
+        <rect x="10" y="9.8" width="28" height="4.8" rx="2.2" fill="#34d399" stroke="#090e1a" stroke-width="3.2" paint-order="stroke fill"/>
+        <path d="M12.5 15.2 L35.5 15.2 L33 41.5 Q32.7 44 30 44 L18 44 Q15.3 44 15 41.5 Z" fill="#10b981" stroke="#090e1a" stroke-width="4" paint-order="stroke fill"/>
+        <path d="M12.5 15.2 L35.5 15.2 L33 41.5 Q32.7 44 30 44 L18 44 Q15.3 44 15 41.5 Z" fill="#10b981" stroke="#f8fafc" stroke-width="1.5"/>
+        <line x1="19.5" y1="20.5" x2="20.3" y2="38.5" stroke="#ecfdf5" stroke-width="2.2" stroke-linecap="round"/>
+        <line x1="24" y1="20.5" x2="24" y2="38.5" stroke="#ecfdf5" stroke-width="2.2" stroke-linecap="round"/>
+        <line x1="28.5" y1="20.5" x2="27.7" y2="38.5" stroke="#ecfdf5" stroke-width="2.2" stroke-linecap="round"/>
       `,
     },
     "Fire Hydrant": {
       label: "消防栓", color: "#f43f5e",
-      // Classic street fire hydrant with dome cap, side hose nozzles & flanged base
+      // Compact classic street fire hydrant silhouette
       glyph: `
-        <rect x="29.5" y="9" width="5" height="5" rx="1.5" fill="#fecdd3"/>
-        <path d="M21 22 A11 10 0 0 1 43 22 Z" fill="#f43f5e" stroke="#f8fafc" stroke-width="2"/>
-        <rect x="17" y="21" width="30" height="4.2" rx="2" fill="#fecdd3"/>
-        <rect x="22" y="25" width="20" height="25" rx="2" fill="#f43f5e" stroke="#f8fafc" stroke-width="2"/>
-        <rect x="14" y="29.5" width="8" height="7" rx="2" fill="#fda4af" stroke="#f8fafc" stroke-width="1.6"/>
-        <rect x="42" y="29.5" width="8" height="7" rx="2" fill="#fda4af" stroke="#f8fafc" stroke-width="1.6"/>
-        <circle cx="32" cy="35" r="3.6" fill="#fff1f2"/>
-        <rect x="16" y="49.5" width="32" height="5.5" rx="2.5" fill="#fecdd3"/>
+        <rect x="21.5" y="4" width="5" height="4.5" rx="1.5" fill="#fecdd3" stroke="#090e1a" stroke-width="2" paint-order="stroke fill"/>
+        <path d="M15 15.5 A9 8 0 0 1 33 15.5 Z" fill="#f43f5e" stroke="#090e1a" stroke-width="3.4" paint-order="stroke fill"/>
+        <rect x="11.5" y="14.8" width="25" height="4" rx="1.8" fill="#fecdd3" stroke="#090e1a" stroke-width="2.4" paint-order="stroke fill"/>
+        <rect x="15.5" y="18.5" width="17" height="21" rx="2" fill="#f43f5e" stroke="#090e1a" stroke-width="3.8" paint-order="stroke fill"/>
+        <rect x="9" y="22.5" width="6.8" height="6.2" rx="1.8" fill="#fda4af" stroke="#090e1a" stroke-width="2.4" paint-order="stroke fill"/>
+        <rect x="32.2" y="22.5" width="6.8" height="6.2" rx="1.8" fill="#fda4af" stroke="#090e1a" stroke-width="2.4" paint-order="stroke fill"/>
+        <circle cx="24" cy="27.5" r="3.2" fill="#fff1f2"/>
+        <rect x="11" y="39" width="26" height="5" rx="2.2" fill="#fecdd3" stroke="#090e1a" stroke-width="2.4" paint-order="stroke fill"/>
       `,
     },
     "Traffic Cone": {
       label: "锥桶", color: "#fb923c",
       glyph: `
-        <rect x="13" y="49" width="38" height="6" rx="2.5" fill="#ea580c" stroke="#fff" stroke-width="1.8"/>
-        <polygon points="32,10 45,49 19,49" fill="#fb923c" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
-        <polygon points="27.2,24 36.8,24 39.2,31.5 24.8,31.5" fill="#ffffff"/>
-        <polygon points="23.0,37 41.0,37 43.2,44 20.8,44" fill="#ffffff"/>
+        <rect x="9" y="38" width="30" height="5.5" rx="2.2" fill="#ea580c" stroke="#090e1a" stroke-width="2.4" paint-order="stroke fill"/>
+        <polygon points="24,6 35,38 13,38" fill="#fb923c" stroke="#090e1a" stroke-width="3.4" stroke-linejoin="round" paint-order="stroke fill"/>
+        <polygon points="20,18 28,18 30,24.5 18,24.5" fill="#ffffff"/>
+        <polygon points="16.5,29 31.5,29 33.2,34.5 14.8,34.5" fill="#ffffff"/>
       `,
     },
     "Manhole": {
       label: "井盖", color: "#94a3b8",
       glyph: `
-        <circle cx="32" cy="32" r="20" fill="#64748b" stroke="#e2e8f0" stroke-width="3"/>
-        <circle cx="32" cy="32" r="13" fill="none" stroke="#cbd5e1" stroke-width="2"/>
-        <line x1="16" y1="32" x2="48" y2="32" stroke="#cbd5e1" stroke-width="2.2"/>
-        <line x1="32" y1="16" x2="32" y2="48" stroke="#cbd5e1" stroke-width="2.2"/>
+        <circle cx="24" cy="24" r="16" fill="#64748b" stroke="#090e1a" stroke-width="3.6" paint-order="stroke fill"/>
+        <circle cx="24" cy="24" r="10.5" fill="none" stroke="#e2e8f0" stroke-width="2"/>
+        <line x1="12" y1="24" x2="36" y2="24" stroke="#e2e8f0" stroke-width="2"/>
+        <line x1="24" y1="12" x2="24" y2="36" stroke="#e2e8f0" stroke-width="2"/>
       `,
     },
   };
@@ -480,12 +492,10 @@
 
   function buildBadgeSvg(cls, highlighted = false) {
     const spec = CLASS_SPEC[cls] || CLASS_SPEC["Cylindrical Bollard"];
-    const ring = highlighted ? "#ffffff" : spec.color;
-    const sw = highlighted ? 5.0 : 4.2;
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-      <circle cx="32" cy="32" r="29" fill="#0f172a" fill-opacity="0.93" stroke="${ring}" stroke-width="${sw}"/>
-      <g transform="translate(8.5, 8.5) scale(0.735)">${spec.glyph}</g>
-    </svg>`;
+    const glow = highlighted
+      ? `<circle cx="24" cy="24" r="22" fill="${spec.color}" fill-opacity="0.22" stroke="#ffffff" stroke-width="2.4"/>`
+      : "";
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">${glow}${spec.glyph}</svg>`;
   }
 
   // Pre-rasterize HiDPI marker images for 60fps canvas rendering
@@ -509,7 +519,7 @@
     }
   }
 
-  const DETAIL_ZOOM_THRESHOLD = 0.72;
+  const DETAIL_ZOOM_THRESHOLD = 0.42;
   const MACRO_GROUPS = [
     { key: "GROUP:overhead", name: "高空牌灯", sub: "标志·信号灯·监控", color: "#ef4444",
       classes: new Set(["Traffic Sign", "Signal Light", "Surveillance Camera"]) },
@@ -736,28 +746,16 @@
     const img = (highlight ? ICON_IMG_HI : ICON_IMG).get(cls);
     const col = getClassColor(cls);
     ctx.save();
-    if (highlight) {
-      ctx.beginPath();
-      ctx.arc(sx, sy, size * 0.68, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(255,255,255,0.24)";
-      ctx.fill();
-      ctx.lineWidth = 2.4;
-      ctx.strokeStyle = "#ffffff";
-      ctx.stroke();
-    }
-    ctx.shadowColor = "rgba(0,0,0,0.62)";
-    ctx.shadowBlur = highlight ? 10 : 4;
-    ctx.shadowOffsetY = 1.2;
+    ctx.shadowColor = highlight ? "rgba(255,255,255,0.55)" : "rgba(0,0,0,0.78)";
+    ctx.shadowBlur = highlight ? 9 : 3.5;
+    ctx.shadowOffsetY = highlight ? 0 : 1.0;
     if (img && img.complete && img.naturalWidth > 0) {
       ctx.drawImage(img, sx - size * 0.5, sy - size * 0.5, size, size);
     } else {
       ctx.beginPath();
-      ctx.arc(sx, sy, size * 0.44, 0, Math.PI * 2);
-      ctx.fillStyle = "#0f172a";
+      ctx.arc(sx, sy, size * 0.36, 0, Math.PI * 2);
+      ctx.fillStyle = col;
       ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = col;
-      ctx.stroke();
     }
     ctx.restore();
   }
@@ -808,9 +806,9 @@
       }
     }
 
-    // Zoom-adaptive marker sizing: clean compact macro dots when zoomed out, crisp category icons when zoomed in
-    const dotR = Math.max(3.6, Math.min(5.6, 2.7 + state.zoom * 4.0));
-    const iconSize = Math.max(18.0, Math.min(28.5, 13.8 + state.zoom * 7.6));
+    // Zoom-adaptive sizing: compact macro dots (<0.42), sleek small borderless silhouette icons (>=0.42)
+    const dotR = Math.max(3.5, Math.min(4.8, 2.8 + state.zoom * 3.8));
+    const iconSize = Math.max(14.5, Math.min(20.5, 12.2 + state.zoom * 3.8));
 
     const selAsset = state.selectedId ? ASSET_BY_ID.get(state.selectedId) : null;
     if (selAsset) {
@@ -868,7 +866,7 @@
       if (sx < -28 || sx > W + 28 || sy < -28 || sy > H + 28) continue;
       const isHov = a.id === state.hoveredId;
       if (detail || isHov) {
-        drawIconMarker(bevCtx, sx, sy, a.c, isHov ? Math.max(24, iconSize * 1.28) : iconSize, isHov);
+        drawIconMarker(bevCtx, sx, sy, a.c, isHov ? Math.max(22, iconSize * 1.32) : iconSize, isHov);
       } else {
         drawMacroDot(bevCtx, sx, sy, a.c, dotR);
       }
@@ -877,7 +875,7 @@
     if (selAsset) {
       const [mx, my] = ASSET_PX.get(selAsset.id);
       const [sx, sy] = mapToScreen(mx, my);
-      const selSize = Math.max(28, iconSize * 1.38);
+      const selSize = Math.max(24, iconSize * 1.35);
       drawIconMarker(bevCtx, sx, sy, selAsset.c, selSize, true);
       const tag = `${selAsset.cs} #${selAsset.id}`;
       bevCtx.save();
