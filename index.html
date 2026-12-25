@@ -26,8 +26,8 @@
 
   /* Single-Row Top Bar */
   .topbar {
-    height: 54px; padding: 0 14px; background: #0f172a; border-bottom: 1px solid var(--border);
-    display: flex; align-items: center; gap: 9px; overflow-x: auto; white-space: nowrap;
+    height: 54px; padding: 0 12px; background: #0f172a; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 7px; overflow-x: auto; white-space: nowrap;
     scrollbar-width: none;
   }
   .topbar::-webkit-scrollbar { display: none; }
@@ -42,9 +42,9 @@
   }
   .divider { width: 1px; height: 22px; background: var(--border); flex-shrink: 0; }
 
-  .chip-group { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+  .chip-group { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
   .chip {
-    display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 9px;
+    display: inline-flex; align-items: center; gap: 4px; height: 29px; padding: 0 7.5px;
     border-radius: 999px; font-size: 12px; cursor: pointer; border: 1px solid #334155;
     background: #1e293b; color: #cbd5e1; transition: all 0.14s;
   }
@@ -59,7 +59,7 @@
     border-radius: 7px; padding: 0 6px; height: 30px; flex-shrink: 0; margin-left: auto;
   }
   .search-box input {
-    background: transparent; border: none; outline: none; color: #fff; width: 72px; font-size: 12px;
+    background: transparent; border: none; outline: none; color: #fff; width: 62px; font-size: 12px;
   }
   .search-box input::placeholder { color: #64748b; }
   .search-box button {
@@ -245,6 +245,7 @@
   <div class="divider"></div>
   <div class="chip-group">
     <div class="chip toggle-on" id="btnShowTraj">轨迹</div>
+    <div class="chip" id="btnShowCamPins" title="显示或隐藏选中设施的机位数字圆圈">机位</div>
   </div>
   <div class="search-box">
     <input id="idSearch" type="text" placeholder="搜索 #ID" />
@@ -269,6 +270,7 @@
         <span class="traj-item"><span class="traj-line" style="background:#60a5fa"></span>九峰一路·去程</span>
         <span class="traj-item"><span class="traj-line" style="background:#2dd4bf"></span>九峰一路·返程</span>
         <span class="traj-item"><span class="traj-line" style="background:#fbbf24"></span>高科园路</span>
+        <span class="traj-item"><span style="display:inline-block;width:16px;border-top:2px dashed #94a3b8"></span>观测视线</span>
       </div>
     </div>
     <div class="hover-tip" id="hoverTip"></div>
@@ -511,6 +513,7 @@
   const state = {
     classFilter: "ALL",
     showTraj: true,
+    showCamPins: false,
     selectedId: null,
     hoveredId: null,
     hoveredObsFrame: null,
@@ -553,6 +556,7 @@
   const chipsEl = document.getElementById("classChips");
   const legendIconsEl = document.getElementById("legendIconsRow");
   const btnTraj = document.getElementById("btnShowTraj");
+  const btnCamPins = document.getElementById("btnShowCamPins");
 
   function renderClassChipsAndLegend() {
     const counts = {};
@@ -589,6 +593,11 @@
   btnTraj.onclick = () => {
     state.showTraj = !state.showTraj;
     btnTraj.classList.toggle("toggle-on", state.showTraj);
+    drawBev();
+  };
+  btnCamPins.onclick = () => {
+    state.showCamPins = !state.showCamPins;
+    btnCamPins.classList.toggle("toggle-on", state.showCamPins);
     drawBev();
   };
 
@@ -731,21 +740,33 @@
         bevCtx.stroke();
         bevCtx.restore();
 
-        bevCtx.save();
-        const cr = isHov ? 11 : 8;
-        bevCtx.beginPath();
-        bevCtx.arc(fsx, fsy, cr, 0, Math.PI * 2);
-        bevCtx.fillStyle = isHov ? "#facc15" : SEG_COL[o.s];
-        bevCtx.fill();
-        bevCtx.lineWidth = 1.6;
-        bevCtx.strokeStyle = "#0f172a";
-        bevCtx.stroke();
-        bevCtx.fillStyle = "#0f172a";
-        bevCtx.font = `bold ${isHov ? 11 : 9.5}px sans-serif`;
-        bevCtx.textAlign = "center";
-        bevCtx.textBaseline = "middle";
-        bevCtx.fillText(String(idx + 1), fsx, fsy + 0.5);
-        bevCtx.restore();
+        if (state.showCamPins) {
+          bevCtx.save();
+          const cr = isHov ? 11 : 8;
+          bevCtx.beginPath();
+          bevCtx.arc(fsx, fsy, cr, 0, Math.PI * 2);
+          bevCtx.fillStyle = isHov ? "#facc15" : SEG_COL[o.s];
+          bevCtx.fill();
+          bevCtx.lineWidth = 1.6;
+          bevCtx.strokeStyle = "#0f172a";
+          bevCtx.stroke();
+          bevCtx.fillStyle = "#0f172a";
+          bevCtx.font = `bold ${isHov ? 11 : 9.5}px sans-serif`;
+          bevCtx.textAlign = "center";
+          bevCtx.textBaseline = "middle";
+          bevCtx.fillText(String(idx + 1), fsx, fsy + 0.5);
+          bevCtx.restore();
+        } else if (isHov) {
+          bevCtx.save();
+          bevCtx.beginPath();
+          bevCtx.arc(fsx, fsy, 5.5, 0, Math.PI * 2);
+          bevCtx.fillStyle = "#facc15";
+          bevCtx.fill();
+          bevCtx.lineWidth = 1.5;
+          bevCtx.strokeStyle = "#0f172a";
+          bevCtx.stroke();
+          bevCtx.restore();
+        }
       });
     }
 
