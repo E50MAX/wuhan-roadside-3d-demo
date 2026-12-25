@@ -107,6 +107,17 @@
   .leg-item.active-leg { background: rgba(37, 99, 235, 0.35); outline: 1px solid rgba(96, 165, 250, 0.7); color: #fff; font-weight: 600; }
   .leg-ico { width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
   .leg-ico svg { width: 22px; height: 22px; display: block; }
+  .leg-dot {
+    width: 11px; height: 11px; border-radius: 50%; display: inline-block; flex-shrink: 0;
+    border: 1.5px solid rgba(255, 255, 255, 0.85);
+    box-shadow: 0 0 4px rgba(0, 0, 0, 0.6);
+  }
+  .leg-sub { font-size: 11px; color: #94a3b8; }
+  .lod-hint {
+    margin-left: auto; font-size: 11px; color: #7dd3fc;
+    background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 999px; padding: 1px 8px; pointer-events: none;
+  }
   .traj-item { display: inline-flex; align-items: center; gap: 6px; pointer-events: none; }
   .traj-line { display: inline-block; width: 16px; height: 3px; border-radius: 2px; }
 
@@ -498,6 +509,27 @@
     }
   }
 
+  const DETAIL_ZOOM_THRESHOLD = 0.72;
+  const MACRO_GROUPS = [
+    { key: "GROUP:overhead", name: "高空牌灯", sub: "标志·信号灯·监控", color: "#ef4444",
+      classes: new Set(["Traffic Sign", "Signal Light", "Surveillance Camera"]) },
+    { key: "GROUP:light", name: "道路照明", sub: "路灯", color: "#facc15",
+      classes: new Set(["Street Light"]) },
+    { key: "GROUP:curb", name: "路缘设施", sub: "路桩·防撞墩·垃圾桶·消防栓", color: "#38bdf8",
+      classes: new Set(["Cylindrical Bollard", "Spherical Bollard", "Trash Bin", "Fire Hydrant"]) },
+  ];
+  const MACRO_BY_CLASS = new Map();
+  for (const mg of MACRO_GROUPS) {
+    for (const c of mg.classes) MACRO_BY_CLASS.set(c, mg);
+  }
+  const MACRO_BY_KEY = new Map(MACRO_GROUPS.map(mg => [mg.key, mg]));
+
+  function isDetailMode() {
+    // Show detailed per-class pictogram icons when zoomed in OR when filtering a single specific subclass
+    if (state.classFilter !== "ALL" && !state.classFilter.startsWith("GROUP:")) return true;
+    return state.zoom >= DETAIL_ZOOM_THRESHOLD;
+  }
+
   const CLASS_ORDER = [
     ["ALL", "全部"],
     ["Traffic Sign", "标志"],
@@ -558,13 +590,13 @@
   const btnTraj = document.getElementById("btnShowTraj");
   const btnCamPins = document.getElementById("btnShowCamPins");
 
-  function renderClassChipsAndLegend() {
+  let lastLegendMode = null;
+
+  function renderClassChips() {
     const counts = {};
     for (const a of ASSETS) counts[a.c] = (counts[a.c] || 0) + 1;
 
     chipsEl.innerHTML = "";
-    legendIconsEl.innerHTML = "";
-
     for (const [key, label] of CLASS_ORDER) {
       const cnt = key === "ALL" ? ASSETS.length : (counts[key] || 0);
       if (key !== "ALL" && cnt === 0) continue;
@@ -575,8 +607,24 @@
       el.innerHTML = `${icoHtml}${label} <span style="opacity:.72">${cnt}</span>`;
       el.onclick = () => { state.classFilter = key; applyFilter(); };
       chipsEl.appendChild(el);
+    }
+  }
 
-      if (key !== "ALL") {
+  function renderLegend(force = false) {
+    const detail = isDetailMode();
+    const modeKey = (detail ? "detail:" : "macro:") + state.classFilter;
+    if (!force && lastLegendMode === modeKey) return;
+    lastLegendMode = modeKey;
+
+    const counts = {};
+    for (const a of ASSETS) counts[a.c] = (counts[a.c] || 0) + 1;
+
+    legendIconsEl.innerHTML = "";
+    if (detail) {
+      for (const [key, label] of CLASS_ORDER) {
+        if (key === "ALL") continue;
+        const cnt = counts[key] || 0;
+        if (cnt === 0) continue;
         const leg = document.createElement("span");
         leg.className = "leg-item" + (state.classFilter === key ? " active-leg" : "");
         leg.title = `点击筛选：${label} (${cnt})`;
@@ -587,7 +635,31 @@
         };
         legendIconsEl.appendChild(leg);
       }
+    } else {
+      for (const mg of MACRO_GROUPS) {
+        const cnt = ASSETS.filter(a => mg.classes.has(a.c)).length;
+        if (cnt === 0) continue;
+        const leg = document.createElement("span");
+        leg.className = "leg-item" + (state.classFilter === mg.key ? " active-leg" : "");
+        leg.title = `点击筛选大类：${mg.name} (${cnt})`;
+        leg.innerHTML = `<span class="leg-dot" style="background:${mg.color}"></span>` +
+          `<span>${mg.name}</span><span class="leg-sub">(${mg.sub})</span>`;
+        leg.onclick = () => {
+          state.classFilter = (state.classFilter === mg.key) ? "ALL" : mg.key;
+          applyFilter();
+        };
+        legendIconsEl.appendChild(leg);
+      }
+      const hint = document.createElement("span");
+      hint.className = "lod-hint";
+      hint.textContent = "放大地图显示 8 类详细图标";
+      legendIconsEl.appendChild(hint);
     }
+  }
+
+  function renderClassChipsAndLegend() {
+    renderClassChips();
+    renderLegend(true);
   }
 
   btnTraj.onclick = () => {
@@ -603,9 +675,11 @@
 
   function applyFilter() {
     renderClassChipsAndLegend();
+    const macro = MACRO_BY_KEY.get(state.classFilter);
     state.filteredAssets = ASSETS.filter(a => {
-      if (state.classFilter !== "ALL" && a.c !== state.classFilter) return false;
-      return true;
+      if (state.classFilter === "ALL") return true;
+      if (macro) return macro.classes.has(a.c);
+      return a.c === state.classFilter;
     });
     document.getElementById("brandSummary").textContent =
       `共 ${state.filteredAssets.length} 处设施 · ${FRAMES.length} 帧全景`;
@@ -688,7 +762,23 @@
     ctx.restore();
   }
 
+  function drawMacroDot(ctx, sx, sy, cls, radius) {
+    const mg = MACRO_BY_CLASS.get(cls);
+    const col = mg ? mg.color : "#38bdf8";
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(sx, sy, radius, 0, Math.PI * 2);
+    ctx.fillStyle = col;
+    ctx.fill();
+    ctx.lineWidth = 1.25;
+    ctx.strokeStyle = "#0b1120";
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function drawBev() {
+    renderLegend(false);
+    const detail = isDetailMode();
     const rect = mapPane.getBoundingClientRect();
     const W = rect.width, H = rect.height;
     bevCtx.clearRect(0, 0, W, H);
@@ -718,8 +808,9 @@
       }
     }
 
-    // Smooth category icon diameter: ~17px when zoomed out, up to ~28px when zoomed in
-    const iconSize = Math.max(16.5, Math.min(28.0, 13.5 + state.zoom * 8.2));
+    // Zoom-adaptive marker sizing: clean compact macro dots when zoomed out, crisp category icons when zoomed in
+    const dotR = Math.max(3.6, Math.min(5.6, 2.7 + state.zoom * 4.0));
+    const iconSize = Math.max(18.0, Math.min(28.5, 13.8 + state.zoom * 7.6));
 
     const selAsset = state.selectedId ? ASSET_BY_ID.get(state.selectedId) : null;
     if (selAsset) {
@@ -776,7 +867,11 @@
       const [sx, sy] = mapToScreen(mx, my);
       if (sx < -28 || sx > W + 28 || sy < -28 || sy > H + 28) continue;
       const isHov = a.id === state.hoveredId;
-      drawIconMarker(bevCtx, sx, sy, a.c, isHov ? iconSize * 1.32 : iconSize, isHov);
+      if (detail || isHov) {
+        drawIconMarker(bevCtx, sx, sy, a.c, isHov ? Math.max(24, iconSize * 1.28) : iconSize, isHov);
+      } else {
+        drawMacroDot(bevCtx, sx, sy, a.c, dotR);
+      }
     }
 
     if (selAsset) {
